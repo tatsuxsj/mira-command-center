@@ -1,0 +1,120 @@
+import { create } from 'zustand'
+import { subscribeWithSelector } from 'zustand/middleware'
+import type { SceneState, SceneType } from '@/scene/types'
+import type { ChatCard, WidgetId } from '@/widgets/contract'
+
+export type Layout = { mode: 'landing' } | { mode: 'widget'; active: WidgetId; focus?: string }
+
+export interface ChatMessage {
+  id: string
+  role: 'user' | 'mira'
+  text: string
+  at: number
+  cards?: ChatCard[]
+}
+
+export interface RoomState {
+  id: string
+  name: string
+  floor: 'main' | 'lower' | 'exterior'
+  lightsOn: boolean
+  temp: number
+  occupied: boolean
+}
+
+export interface HelmState {
+  layout: Layout
+  /** performance.now() when layout last changed; the canvas tweens from it. */
+  layoutAt: number
+  viewport: { w: number; h: number }
+  scene: SceneState
+  assistant: {
+    speaking: string | null
+    listening: boolean
+    thread: ChatMessage[]
+  }
+  clock: { now: number }
+  weather: { tempC: number; condition: 'rain' | 'cloud' | 'clear'; rainMm: number }
+  home: { rooms: RoomState[]; alert: { id: string; text: string; room: string } | null }
+  calendar: { events: { id: string; title: string; start: number; end: number; where?: string }[] }
+  energy: { kw: number; todayKwh: number; solarKw: number; history: number[] }
+  news: { items: { id: string; title: string; source: string; at: number; url: string }[] }
+  vehicle: { name: string; soc: number; rangeKm: number; charging: boolean; pluggedIn: boolean }
+  projects: { items: { id: string; name: string; status: 'active' | 'blocked' | 'done'; next: string }[] }
+  media: { items: { id: string; title: string; kind: 'album' | 'podcast' | 'film'; progress: number }[]; nowPlaying: string | null }
+
+  openWidget: (id: WidgetId, focus?: string) => void
+  goHome: () => void
+  setViewport: (w: number, h: number) => void
+  showScene: (type: SceneType, props?: Record<string, unknown>) => void
+  focusScene: (target: string | null) => void
+  setTimeline: (t: number) => void
+  speak: (text: string | null) => void
+  setListening: (on: boolean) => void
+  pushMessage: (m: Omit<ChatMessage, 'id' | 'at'>) => void
+  patch: <K extends keyof HelmState>(key: K, value: Partial<HelmState[K]>) => void
+}
+
+let idc = 0
+export const uid = () => `${Date.now().toString(36)}-${(idc++).toString(36)}`
+
+const sceneFor = (id: WidgetId | null): Partial<SceneState> => {
+  switch (id) {
+    case null:
+      return { type: 'idle', dim: 1, target: null }
+    case 'home':
+      return { type: 'house.schematic', dim: 1 }
+    case 'energy':
+      return { type: 'chart.3d', dim: 1 }
+    case 'vehicle':
+      return { type: 'vehicle', dim: 1 }
+    default:
+      return { type: 'idle', dim: 0.35 }
+  }
+}
+
+export const useStore = create<HelmState>()(
+  subscribeWithSelector((set) => ({
+    layout: { mode: 'landing' },
+    layoutAt: 0,
+    viewport: { w: window.innerWidth, h: window.innerHeight },
+    scene: { type: 'idle', props: {}, target: null, timeline: NaN, dim: 1 },
+    assistant: { speaking: null, listening: false, thread: [] },
+    clock: { now: Date.now() },
+    weather: { tempC: 4, condition: 'rain', rainMm: 2.4 },
+    home: { rooms: [], alert: null },
+    calendar: { events: [] },
+    energy: { kw: 0, todayKwh: 0, solarKw: 0, history: [] },
+    news: { items: [] },
+    vehicle: { name: 'Ioniq 5', soc: 0.62, rangeKm: 274, charging: false, pluggedIn: true },
+    projects: { items: [] },
+    media: { items: [], nowPlaying: null },
+
+    openWidget: (id, focus) =>
+      set((s) => ({
+        layout: { mode: 'widget', active: id, focus },
+        layoutAt: s.layout.mode === 'landing' ? performance.now() : s.layoutAt,
+        scene: { ...s.scene, ...sceneFor(id) },
+      })),
+    goHome: () =>
+      set((s) => ({
+        layout: { mode: 'landing' },
+        layoutAt: performance.now(),
+        scene: { ...s.scene, ...sceneFor(null) },
+      })),
+    setViewport: (w, h) => set({ viewport: { w, h } }),
+    showScene: (type, props = {}) => set((s) => ({ scene: { ...s.scene, type, props } })),
+    focusScene: (target) => set((s) => ({ scene: { ...s.scene, target } })),
+    setTimeline: (t) => set((s) => ({ scene: { ...s.scene, timeline: t } })),
+    speak: (text) => set((s) => ({ assistant: { ...s.assistant, speaking: text } })),
+    setListening: (on) => set((s) => ({ assistant: { ...s.assistant, listening: on } })),
+    pushMessage: (m) =>
+      set((s) => ({
+        assistant: { ...s.assistant, thread: [...s.assistant.thread, { ...m, id: uid(), at: Date.now() }] },
+      })),
+    patch: (key, value) => set((s) => ({ [key]: { ...(s[key] as object), ...value } }) as Partial<HelmState>),
+  })),
+)
+
+export const selectActive = (s: HelmState): WidgetId | null =>
+  s.layout.mode === 'widget' ? s.layout.active : null

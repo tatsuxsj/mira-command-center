@@ -1,0 +1,95 @@
+/* HELM design tokens. See docs/TOKENS.md. Dark only. */
+:root {
+  color-scheme: dark;
+
+  /* accents: one meaning each */
+  --teal: #5ee1c6;
+  --gold: #e2c47f;
+  --amber: #f2b05e;
+
+  --teal-08: rgba(94, 225, 198, 0.08);
+  --teal-16: rgba(94, 225, 198, 0.16);
+  --teal-32: rgba(94, 225, 198, 0.32);
+  --gold-08: rgba(226, 196, 127, 0.08);
+  --gold-16: rgba(226, 196, 127, 0.16);
+  --gold-32: rgba(226, 196, 127, 0.32);
+  --amber-16: rgba(242, 176, 94, 0.16);
+
+  /* surfaces */
+  --bg-0: #060a12;
+  --bg-1: #0b1220;
+  --bg-2: #121b2e;
+  --glass: rgba(13, 20, 36, 0.62);
+  --glass-hi: rgba(18, 27, 46, 0.78);
+  --line: rgba(94, 225, 198, 0.1);
+  --line-glass: rgba(94, 225, 198, 0.18);
+  --line-gold: rgba(226, 196, 127, 0.55);
+  --blur: 14px;
+
+  /* text */
+  --ink: #e8edf5;
+  --ink-2: #9aa7bd;
+  --ink-3: #5b6880;
+  --ink-teal: var(--teal);
+  --ink-gold: var(--gold);
+
+  /* glows: applied to a pseudo-element whose opacity animates */
+  --glow-teal: 0 0 24px var(--teal-32);
+  --glow-gold: 0 0 28px var(--gold-32), 0 0 2px var(--gold);
+  --glow-amber: 0 0 20px rgba(242, 176, 94, 0.35);
+
+  /* type */
+  --font-ui: 'Inter Variable', Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+  --font-voice: 'Cormorant Garamond', 'Cormorant', Georgia, serif;
+
+  --t-greeting: italic 400 32px/40px var(--font-voice);
+  --t-answer: italic 400 20px/28px var(--font-voice);
+  --t-title: 600 18px/24px var(--font-ui);
+  --t-body: 400 14px/20px var(--font-ui);
+  --t-label: 500 12px/16px var(--font-ui);
+  --t-stat: 500 22px/24px var(--font-mono);
+  --t-mono: 400 12px/16px var(--font-mono);
+  --t-micro: 500 10px/12px var(--font-mono);
+  --t-wordmark: 600 13px/16px var(--font-mono);
+
+  /* space and shape */
+  --grid: 64px;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --r-pod: 14px;
+  --r-panel: 16px;
+  --r-chip: 999px;
+  --r-tile: 12px;
+  --bracket: 10px;
+
+  /* shell dimensions */
+  --hud-h: 52px;
+  --answer-h: 62px;
+  --ask-h: 56px;
+  --ask-bottom: 24px;
+  --pod: 104px;
+  --tile-w: 190px;
+  --tile-h: 150px;
+  --column-inner: 160px;
+  --column-x: 90px; /* pod centre from viewport edge when open */
+  --column-top: 180px;
+  --column-pitch: 130px;
+
+  /* z bands */
+  --z-world: 100;
+  --z-data: 200;
+  --z-hud: 300;
+  --z-toast: 400;
+
+  /* state */
+  --focus: 0 0 0 2px var(--bg-0), 0 0 0 4px var(--teal);
+  --dim: 0.3;
+  --disabled: 0.4;
+}

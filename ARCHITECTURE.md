@@ -1,0 +1,192 @@
+# HELM architecture
+
+Desktop web command centre with an always-present assistant, Mira. One shell, one 3D
+canvas, widgets as plug-ins, a small Node server that holds the Anthropic key and the
+Home Assistant socket.
+
+Status: milestone 3. The shell runs: landing, pods, tiles, open/close choreography, Home
+panel skeleton, ask routing, Mira speaking through the browser's own synthesis. Sections
+marked *planned* describe what later milestones build. Run with `npm run dev` on port 5180.
+
+## Repo layout
+
+```
+helm/
+  CAPTURE-PLAN.md          photo triage and splat pipeline
+  ARCHITECTURE.md          this file
+  DECISIONS.md             numbered decisions with reasons
+  docs/
+    MOTION.md              motion tokens and choreography
+    DEPTH.md               three-plane depth model
+    TOKENS.md              design tokens
+    WIDGET-CONTRACT.md     widget definition, registry, scene and tool contracts
+  capture/                 gitignored. keepers, manifest.json, contact sheets
+  data/
+    rooms.json             room graph: floor, position, footprint, height, adjacency, devices
+    splats/                gitignored. trained PLY/SPZ per room plus alignment transforms
+  src/
+    main.tsx               fonts, tokens, Frame
+    tokens/                design.css · motion.ts (the only place durations live)
+    lib/                   layout.ts (shared geometry, px) · bezier.ts
+    store/                 index.ts (zustand root, slices, actions) · mock.ts (milestone 3 data)
+    shell/                 Frame · HudBar · MiraMark · AnswerStrip · AskBar · Lanes · Pods · Tiles ·
+                           Tether · PanelHost · Greeting · PanelChrome · shell.css
+    scene/                 SceneCanvas (one Canvas, dim plane) · IdleScene · Mira3D · shaders · tween · coords
+    assistant/             router.ts (intents + local answers) · context.ts (WidgetContext, speak) · tts.ts
+    widgets/
+      contract.ts · registry.ts
+      mira/ home/ calendar/ energy/ news/ vehicle/ projects/ media/   index.tsx + *Panel.tsx each
+    adapters/              *(planned)* home (mock · homeAssistant) · vehicle (stub) · news (rss)
+  server/                  *(planned, milestone 6)* Fastify: /api/ask SSE, /api/tts, /api/ha proxy
+  tools/                   *(planned, milestone 5)* extract_frames.py · align_rooms.py
+  docs/screens/            milestone screenshots
+```
+
+## Layers
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ HUD        top bar · answer strip · ask bar · Mira mark      │ DOM, fixed
+├──────────────────────────────────────────────────────────────┤
+│ DATA       pods · tiles · panels · tethers · chat            │ DOM, Motion layout animations
+├──────────────────────────────────────────────────────────────┤
+│ WORLD      one react-three-fiber Canvas, scene store         │ WebGL, useFrame reads store
+└──────────────────────────────────────────────────────────────┘
+          ▲ zustand store (layout · scene · assistant · widget slices)
+          │
+   ┌──────┴───────┐        ┌───────────────┐        ┌──────────────────┐
+   │ widgets      │◀──────▶│ adapters      │◀──────▶│ server (Node)    │◀──▶ Anthropic
+   │ (registry)   │        │ mock / HA /   │  ws    │ ask · tts · ha   │◀──▶ Home Assistant
+   └──────────────┘        │ rss / stub    │        └──────────────────┘
+                           └───────────────┘
+```
+
+See DEPTH.md for the planes and WIDGET-CONTRACT.md for the registry.
+
+## Shell frame
+
+`<Frame>` mounts once and never unmounts: the Canvas, the HUD, the two columns, the ask
+bar. Layout state is one enum in the store:
+
+```ts
+type Layout = { mode: 'landing' } | { mode: 'widget'; active: WidgetId; focus?: string }
+```
+
+Everything on screen derives from `layout` plus the registry. Pods compute their own
+positions from `layout.mode` and their `order` (arc parametric on the landing, column slot
+when open), and Motion animates between them with `dur.layout` and `stagger`. Panels mount
+from `byId[active].Panel` inside a shell wrapper that applies enter and leave. Opening a
+widget is one store write.
+
+## Store
+
+Root zustand store with `subscribeWithSelector`. Slices:
+
+| Slice | Owner | Contents |
+|---|---|---|
+| `layout` | shell | mode, active, focus, reducedMotion, viewport |
+| `scene` | shell | type, props, target, timeline, dim, anchors (Float32Array) |
+| `assistant` | shell | thread, pending tool calls, speaking text, listening flag |
+| `clock` | shell | now, tick 1 Hz for HUD; frame time comes from R3F, not here |
+| `home` | Home widget | rooms, devices, history ring buffer for replay |
+| `calendar` · `energy` · `news` · `vehicle` · `projects` · `media` | each widget | own |
+
+The frame loop reads the store with `useStore.getState()` inside `useFrame`, never through
+hooks, so nothing in the canvas re-renders on store changes. DOM components subscribe with
+selectors and shallow equality.
+
+## Scene engine
+
+One Canvas, `frameloop="always"` on the landing and while any scene is live. Scene
+components are selected by `scene.type` and cross-fade, see WIDGET-CONTRACT.md § Scene
+engine. Heavy scenes lazy-load: the Spark splat renderer and the chart kit are separate
+chunks loaded on first request and kept mounted-but-hidden afterwards.
+
+Post-processing is one `EffectComposer` with bloom at low threshold for gold emissives and
+the world dim uniform. Nothing else. Bloom is turned off under `reducedMotion` and when the
+frame time exceeds 20 ms for 30 consecutive frames (adaptive quality flag in `scene`).
+
+## Assistant
+
+```
+ask bar ──▶ intent router ──match──▶ openWidget(id, focus)
+             │ no match
+             ▼
+     POST /api/ask (SSE) ──▶ server: Anthropic Messages, tools from registry
+             ▲                        │ tool_use
+             │ tool_result            ▼
+     client dispatcher ◀── validated call ── registry check (server) ──✗ tool error back to Claude
+             │
+             ▼ speak(text) → answer strip + TTS stream
+```
+
+The server builds Claude's tool list from `registry.json`, a build artefact exported from
+`src/widgets/registry.ts` so client and server validate against the same shape. Tool calls
+stream to the client as SSE events. The client dispatcher re-validates with the live
+registry and performs the call. `speak` text goes to the answer strip immediately and to
+TTS; audio plays as it streams.
+
+Model: `claude-sonnet-5-5` for routing and tool calls, latency matters more than depth.
+System prompt carries the room list, current scene, active widget and the last eight turns.
+
+### Voice *(interfaces now, implementations later)*
+
+```ts
+interface TTS   { speak(text: string): AsyncIterable<AudioChunk>; stop(): void }
+interface STT   { start(): void; stop(): Promise<string> }   // hold-to-talk
+```
+
+Milestone 3 ships `WebSpeechTTS` (browser `speechSynthesis`, picks a female en voice) and a
+`NullSTT`. Audition of warmer streaming voices is a later task, see DECISIONS.md D-011.
+
+## Home Manager data
+
+`data/rooms.json` is the one description of the house. The schematic is generated from it,
+the splat alignment references its room ids, hotspots reference its device ids, and the
+assistant's system prompt lists its rooms.
+
+```ts
+interface Room {
+  id: string; name: string; floor: 'main' | 'lower' | 'exterior'
+  origin: [x: number, y: number]        // metres, plan view, house origin at front door
+  footprint: [number, number][]         // polygon in room-local metres
+  height: number
+  adjacent: string[]                    // room ids with a shared opening
+  devices: Device[]
+  splat?: { file: string; transform: number[16] }   // present once trained and aligned
+}
+interface Device {
+  id: string; kind: 'light' | 'climate' | 'blind' | 'sensor' | 'switch' | 'media'
+  entity: string                        // Home Assistant entity id
+  anchor: [x: number, y: number, z: number]   // room-local metres, used for hotspots
+}
+```
+
+`HomeAdapter` is `{ subscribe(cb): unsubscribe; call(service, data): Promise<void>; history(entity, from, to) }`.
+`mock.ts` simulates a day: occupancy by room and hour, temperatures drifting with the
+weather tile, lights following occupancy after dusk. `homeAssistant.ts` speaks the HA
+WebSocket API through the server proxy so the long-lived token never reaches the browser.
+
+Replay scrubs `scene.timeline`; the schematic reads room state from the history ring
+buffer at that hour instead of live state. Live is `timeline = NaN`.
+
+## Build
+
+Vite 6, React 19, TypeScript strict, three r175 with react-three-fiber 9, Motion 12,
+zustand 5, zod 3. npm (no pnpm on the machine). `npm run dev` serves the client on 5180;
+the server joins the script in milestone 6. Manual chunks: `three`, `motion`; every widget
+panel is its own lazy chunk; the splat renderer and chart kit will be lazy scene chunks.
+ESLint widget-boundary rule is still to add.
+
+## Performance contract
+
+60 fps at 1920 × 1080 with the splat loaded. Budget per frame: 6 ms canvas, 4 ms DOM, rest
+headroom.
+
+Milestone 3 measurement (M4 Mac, 1440 × 900, dpr 2, canvas capped at 1.5): landing idle,
+open-widget and switch-widget transitions all ran at the display's 120 Hz with no frame
+over 20 ms. The return-to-landing transition measured 51 fps with a 47 ms worst frame in
+the one sample taken while the pane was on screen; later samples were taken with the pane
+hidden and are invalid. First task of milestone 4: reproduce with the pane visible, and if
+it holds, cut it (suspects: four blurred tiles fading in while pods are in transit, greeting
+text entering on the same frame). A `?perf` stats overlay is still to add.
