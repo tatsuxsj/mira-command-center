@@ -70,6 +70,8 @@ def read_points(path: Path, min_track=3):
 
 def ransac_plane(pts, iters=600, rel_thresh=0.01, seed=0):
     """Dominant plane. Returns (normal, d, inlier_fraction) with normal·p + d = 0."""
+    if len(pts) < 50:
+        return np.array([0, 0, 1.0]), 0.0, 0.0
     rng = np.random.default_rng(seed)
     extent = np.percentile(pts, 95, axis=0) - np.percentile(pts, 5, axis=0)
     thresh = rel_thresh * float(np.max(extent))
@@ -131,7 +133,22 @@ def main() -> int:
 
     cam_up = ups.mean(axis=0)
     cam_up /= np.linalg.norm(cam_up)
-    nrm, d, frac = ransac_plane(pts)
+    # Ground = the largest plane whose normal is within 35° of the cameras' up. A close walk
+    # along a facade makes the wall the dominant plane; this rejects it. Up to three planes
+    # are peeled off in order of size.
+    remaining = pts
+    nrm, d, frac = np.array([0, 0, 1.0]), 0.0, 0.0
+    extent = float(np.max(np.percentile(pts, 95, axis=0) - np.percentile(pts, 5, axis=0)))
+    for _ in range(3):
+        n_i, d_i, f_i = ransac_plane(remaining)
+        if f_i == 0.0:
+            break
+        f_total = f_i * len(remaining) / len(pts)
+        ang = math.degrees(math.acos(min(1.0, abs(float(n_i @ cam_up)))))
+        if ang <= 35:
+            nrm, d, frac = n_i, d_i, f_total
+            break
+        remaining = remaining[np.abs(remaining @ n_i + d_i) >= 0.01 * extent]
     if frac >= 0.25:
         # sign the normal toward the cameras (they are above the ground)
         if np.median(centers @ nrm + d) < 0:

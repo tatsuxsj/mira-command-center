@@ -24,6 +24,7 @@ export function Frame() {
   const { w, h } = useStore((s) => s.viewport)
 
   useEffect(() => {
+    if (import.meta.env.DEV) (window as unknown as { __helmStore?: typeof useStore }).__helmStore = useStore
     installMotionTokens()
     const stop = installMock()
     const stops = widgets.map((w) => w.init?.(contextFor(w.id))).filter((f): f is () => void => typeof f === 'function')

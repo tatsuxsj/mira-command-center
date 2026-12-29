@@ -26,6 +26,9 @@ def main() -> int:
     ap.add_argument("--max-image-size", type=int, default=1600)
     ap.add_argument("--max-features", type=int, default=6000)
     ap.add_argument("--fresh", action="store_true", help="delete an existing database first")
+    ap.add_argument("--matcher", choices=["sequential", "exhaustive"], default="sequential", help="exhaustive links stills to clips and clip to clip; n² pairs, fine up to ~500 images on CPU")
+    ap.add_argument("--single-camera-per-folder", action="store_true", default=True)
+    ap.add_argument("--one-camera", action="store_true", help="treat every image as the same camera (one lens, one zoom)")
     args = ap.parse_args()
 
     ds = Path(args.dataset)
@@ -45,19 +48,23 @@ def main() -> int:
     pycolmap.extract_features(
         database_path=str(db),
         image_path=str(images),
-        camera_mode=pycolmap.CameraMode.PER_FOLDER,
+        camera_mode=pycolmap.CameraMode.SINGLE if args.one_camera else pycolmap.CameraMode.PER_FOLDER,
         camera_model="OPENCV",
         reader_options=pycolmap.ImageReaderOptions(),
         sift_options=pycolmap.SiftExtractionOptions(max_image_size=args.max_image_size, max_num_features=args.max_features),
         device=pycolmap.Device.cpu,
     )
 
-    log(f"matching: sequential, overlap {args.overlap}, quadratic")
-    pycolmap.match_sequential(
-        database_path=str(db),
-        matching_options=pycolmap.SequentialMatchingOptions(overlap=args.overlap, quadratic_overlap=True, loop_detection=False),
-        device=pycolmap.Device.cpu,
-    )
+    if args.matcher == "exhaustive":
+        log("matching: exhaustive")
+        pycolmap.match_exhaustive(database_path=str(db), device=pycolmap.Device.cpu)
+    else:
+        log(f"matching: sequential, overlap {args.overlap}, quadratic")
+        pycolmap.match_sequential(
+            database_path=str(db),
+            matching_options=pycolmap.SequentialMatchingOptions(overlap=args.overlap, quadratic_overlap=True, loop_detection=False),
+            device=pycolmap.Device.cpu,
+        )
 
     log("mapping")
     opts = pycolmap.IncrementalPipelineOptions()

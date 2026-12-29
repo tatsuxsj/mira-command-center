@@ -67,9 +67,23 @@ export default function HomePanel({ focus, ctx }: PanelProps) {
             </p>
           </div>
         )}
+        {mode === 'photoreal' && splat.status === 'ready' && splat.count < 200_000 && (
+          <div className="splat-notice glass">
+            <span className="brackets" aria-hidden />
+            <div className="label">Sparse preview, not a trained splat</div>
+            <p>
+              {splat.count.toLocaleString()} points from the 11 Dec walk, placed on the house footprint. The reconstruction registered the lawn and the driveway ground; the facades did not register, so there is no photoreal house yet.
+            </p>
+            <p className="mono">drag to orbit · wheel to zoom · double-click to reset · shift-click to pick an anchor</p>
+            <p className="mono dim">next: reshoot the exterior (CAPTURE-PLAN § 4a), train on a GPU (PIPELINE § 5), drop the file in public/splats</p>
+          </div>
+        )}
         {mode === 'photoreal' && splat.status === 'ready' && (
           <div className="splat-badge mono">
-            {splat.lastPick ? `picked · ${splat.lastPick} · copied` : `${splat.count.toLocaleString()} splats · ${splat.file}${splat.count < 200_000 ? ' · sparse stand-in, not a trained splat' : ''} · shift-click to pick an anchor`}
+            {splat.lastPick ? `picked · ${splat.lastPick} · copied` : `${splat.count.toLocaleString()} splats · ${splat.file}`}
+            <button className="btn" onClick={() => window.dispatchEvent(new Event('helm:splat-next-view'))} title="Jump to the next capture viewpoint">
+              next view ›
+            </button>
           </div>
         )}
         {mode === 'schematic' && <RoomLabels rooms={shown} target={target} onPick={(id) => ctx.scene.focus(target === id ? null : id)} />}

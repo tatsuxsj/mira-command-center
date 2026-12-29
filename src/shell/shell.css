@@ -1472,10 +1472,14 @@ rect.shimmer {
   position: absolute;
   right: var(--s-3);
   bottom: var(--s-2);
+  padding: 4px 6px 4px 10px;
+  border-radius: var(--r-chip);
+  background: rgba(6, 10, 18, 0.72);
+  border: 1px solid var(--line);
   font: var(--t-micro);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 .hotspot {
   position: absolute;
@@ -1531,4 +1535,44 @@ rect.shimmer {
 }
 .row-l a:hover {
   color: var(--teal);
+}
+
+.splat-notice {
+  position: absolute;
+  left: var(--s-3);
+  top: var(--s-3);
+  max-width: 420px;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-tile);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  pointer-events: none;
+}
+.splat-notice p {
+  margin: 0;
+  font: var(--t-body);
+  color: var(--ink-2);
+}
+.splat-notice p.mono {
+  font: var(--t-mono);
+  color: var(--ink-teal);
+}
+.splat-notice p.mono.dim {
+  color: var(--ink-3);
+}
+.splat-notice .label {
+  color: var(--gold);
+}
+.splat-badge {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  pointer-events: auto;
+}
+.splat-badge .btn {
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--gold);
+  border-color: var(--line-gold);
 }

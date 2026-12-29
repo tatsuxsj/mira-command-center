@@ -218,3 +218,39 @@ would have displaced the server work; neither carries state the house needs. The
 2026-12-28. RSS through the server with a ten-minute cache costs nothing and needs no
 account. A calendar source (Google / CalDAV) needs OAuth or an app password and a decision
 about which calendars; it is the first adapter to add after v1.
+
+## D-038 · Splat files stay in the reconstruction frame; rooms.json holds the alignment
+2026-12-28. The first stand-ins had the alignment baked into the PLY while the renderer also
+applied `rooms[].splat.transform`, so the clouds were transformed twice: scaled, and dropped
+twenty metres below the house. That was the "weird something" in Photoreal. The rule now:
+files are never rewritten for alignment; the transform is data beside the file, and a
+trained PLY from the same COLMAP model drops in unchanged. `points_to_splat.py --bake` exists
+for viewers that cannot apply a transform, and then rooms.json must hold the identity.
+
+## D-039 · Photoreal shows its own footing until a trained splat exists
+2026-12-28. The photoreal pass draws the main-floor footprint and a ground grid in the same
+perspective view, frames the largest scan together with the house, and carries a notice that
+says what the points are and what is missing. Drag orbits, wheel zooms, double-click resets,
+and the slow drift pauses for twenty seconds after input. A sparse preview that explains
+itself beats an empty slot.
+
+## D-040 · Train splats on the Mac with Brush
+2026-12-28. The handoff to a CUDA machine (PIPELINE § 5) is no longer the only route: Brush
+builds from source with Rust 1.88+ and trains on Apple silicon through wgpu/Metal at about
+8 steps/s for 141 frames at 1200 px. Built with James's explicit go-ahead because it is
+third-party code the project chose. Nerfstudio and Postshot stay documented for a faster
+machine; the exported PLY from any of them goes through the same prune and alignment.
+
+## D-041 · The Photoreal camera starts at capture viewpoints
+2026-12-28. A trained splat is only photoreal from near the poses it was trained on; the
+first attempt framed it from above and showed fog. `tools/export_views.py` turns the COLMAP
+camera poses into a handful of viewpoints in house metres stored on the room, the camera
+starts at the first and "next view" cycles them; orbit, zoom and reset work from there.
+
+## D-042 · Serve the early front export; coverage, not steps, limits the side wall
+2026-12-29. Three front trainings: default growth to 12 000 steps (5 M splats, streaks),
+capped growth to 12 000 (1.2 M, still streaks: half the gaussians are needles), and the
+4 000-step export of the first run (coherent). The served file is the early export. The
+side wall was walked once at arm's length with thin motion-blurred frames; the backyard,
+walked twice on different lines, trains clean at 12 000 steps. Capture geometry decides
+splat quality more than training length, which is written into the reshoot plan.

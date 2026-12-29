@@ -95,8 +95,11 @@ tools/.venv/bin/python tools/points_to_splat.py capture/splat/exterior/colmap/sp
   public/splats/exterior.ply --transform data/transforms/exterior.json --radius 0.05 --min-track 3
 ```
 
-Writes a standard 3DGS PLY where each SfM point is a small isotropic gaussian. It loads in
-Spark like any trained splat, so the renderer, alignment, scissored camera pass and hotspot
+Writes a standard 3DGS PLY where each SfM point is a small isotropic gaussian, in the
+reconstruction's own frame; the renderer applies `rooms[].splat.transform`, so a trained
+file from the same COLMAP model drops in without conversion. (`--bake` applies the transform
+to the points instead, for viewers that cannot; rooms.json must then hold the identity.) It
+loads in Spark like any trained splat, so the renderer, alignment, scissored camera pass and hotspot
 anchors are all exercised before training. The UI labels anything under 200 k splats
 "sparse stand-in".
 
@@ -105,14 +108,25 @@ anchors are all exercised before training. The UI labels anything under 200 k sp
 The Mac has no CUDA; Nerfstudio's gsplat and Postshot need it. Options, best first for this
 project:
 
-**Brush** (Rust, wgpu, runs on Apple silicon via Metal; slow but local)
+**Brush** (Rust, wgpu on Metal; this is what ran on the M4, see § Results)
 ```bash
-# https://github.com/ArthurBrussee/brush  (release binary or `cargo install`)
-brush capture/splat/exterior/colmap --total-steps 30000 --export-path capture/splat/exterior/brush
+brew install rust                                   # 1.88+
+git clone --depth 1 https://github.com/ArthurBrussee/brush ~/workspace/tools/brush
+(cd ~/workspace/tools/brush && cargo build --release -p brush-cli)     # ~10 min
+tools/brush_dataset.sh capture/splat/exterior 1 capture/splat/brush/front   # images/ + sparse/0 layout
+~/workspace/tools/brush/target/release/brush-cli capture/splat/brush/front \
+    --total-train-iters 12000 --max-resolution 1200 --export-every 4000
+# → capture/splat/brush/front_exports/export_NNNNN.ply, in the COLMAP frame
 ```
-Brush reads the COLMAP folder directly (`images/` + `sparse/0`). Expect an hour-plus on an M4
-for 700 frames; the result is a PLY in the COLMAP frame, so the alignment JSON from § 3
-applies unchanged.
+About 8 steps/s on an M4 at 1200 px: 12 000 steps in 25 minutes for 141 frames. The export
+keeps SH degree 3 and every floater; run it through `tools/prune_splat.py` (below) before
+serving. The alignment JSON from § 3 applies unchanged.
+
+Quality note from the first run: with default growth the front model reached 5 M gaussians
+by step 12 000 and grew needle-shaped splats along the walking direction, which read as
+streaks from any viewpoint off the camera path. The 4 000-step export (1.2 M) was coherent.
+For a single-pass walk, cap growth: `--max-splats 1200000 --growth-stop-iter 5000` and let
+the remaining steps refine; `--max-aspect 6` in the pruner removes the needles that remain.
 
 **Postshot** (Windows, NVIDIA): File → Import → the COLMAP folder; Splat3 profile, 30 k
 steps; Export → PLY. Same frame, same alignment JSON.
@@ -130,6 +144,23 @@ inverse before the § 3 transform, or re-run `align_room.py` on the exported mod
 **Scaniverse / Polycam** (phone, for reshoots): capture in-app, export PLY/SPZ, then align
 with `align_room.py --yaw` by eye since there is no COLMAP model. Scaniverse's SPZ loads in
 Spark directly.
+
+## 5b · Prune and viewpoints (no GPU)
+
+```bash
+tools/.venv/bin/python tools/prune_splat.py capture/splat/brush/front_exports/export_12000.ply public/splats/front.ply \
+    --transform data/transforms/front.json --max-size 1.5 --min-opacity 0.04 --zmax 9 --radius 40
+tools/.venv/bin/python tools/export_views.py capture/splat/exterior/colmap/sparse/1 \
+    --transform data/transforms/front.json --count 6 --write data/views/front.json
+```
+
+`prune_splat.py` drops sky and fog gaussians (anything over 1.5 m across, under 4 % opacity,
+above 9 m or far from the house) and strips the view-dependent SH bands, which cut the first
+export from 293 MB to 58 MB with 84 % of the gaussians kept. `export_views.py` picks capture
+poses spread along the walk and writes them in house metres; copied into
+`rooms[].splat.views`, they are where the Photoreal camera starts and what "next view"
+cycles through. A splat looks right from where it was photographed and like fog from
+anywhere else, so the viewer never starts from an invented angle.
 
 ## 6 · Cleanup
 
@@ -175,11 +206,27 @@ scene is wanted for the Vehicle widget, where the neighbourhood is the subject.
 | Frames | 733 images in `capture/splat/exterior/images` (681 clip frames, 52 stills) | not run |
 | COLMAP | 6 models; two usable (below), 953 s on the M4 CPU | not run |
 | Alignment | `data/transforms/backyard.json`, `data/transforms/front.json` | – |
-| Stand-in splat | `public/splats/backyard.ply` (89 957), `public/splats/front.ply` (36 503) | – |
-| Trained splat | **needs a GPU run, § 5**, and better source material (below) | – |
+| Stand-in splat | `public/splats/backyard.ply` (98 048), `public/splats/front.ply` (54 628), reconstruction frame, 0.1 m gaussians | – |
+| Trained splat | **both trained with Brush on the M4**: backyard 273 frames → `public/splats/backyard.ply`; front 141 frames → `public/splats/front.ply`; each pruned to 500 k gaussians, 28 MB | – |
+| Viewpoints | `data/views/front.json`, `data/views/backyard.json` → rooms.json | – |
 | Hotspots | backyard light, driveway light (anchors unrefined) | – |
 
-### Results of the 2026-12-28 exterior run
+### Trained splats (2026-12-29)
+
+| Model | Frames | Steps | Export | Served | What it shows |
+|---|---|---|---|---|---|
+| backyard | 273 | 12 000, `--max-splats 1500000` | 1.5 M, 354 MB | 0.5 M, 28 MB | deck stairs and railing, leaf-covered yard, stepping-stone path along the fence, rear wall base (`docs/screens/m5-photoreal-backyard*.png`) |
+| front v1 | 141 | 12 000, default growth | 5.0 M, 1.2 GB | superseded | siding, windows, utility box, gravel; needle streaks off the camera path |
+| front v2 | 141 | 12 000, `--max-splats 1200000 --growth-stop-iter 5000` | 1.2 M, 283 MB | not served | capped growth still produced needles along the walk: 53 % of gaussians failed the aspect filter. The wall is seen from one straight pass of thin, motion-blurred frames, and no training setting fixes that |
+| **front, served** | 141 | **4 000 (v1 export)** | 1.24 M, 293 MB | 0.5 M, 28 MB | the most coherent of the three: siding, windows, utility box, gravel. Early stop before over-densification |
+
+Photoreal starts each model at a capture viewpoint (`rooms[].splat.views`) and cycles them
+with "next view". Off-path angles still show thin coverage: these are single walking passes,
+not orbits. The backyard, walked twice from different lines, trains clean; the side wall,
+walked once at arm's length, keeps streaks whatever the growth settings. That is the capture
+lesson for the street facade pass: two passes at different distances, slower, phone level.
+
+### Results of the 2026-12-28 exterior run (sparse)
 
 | Model | Source | Registered | Points | Reproj. error | What it is |
 |---|---|---|---|---|---|
@@ -195,10 +242,12 @@ Scale from a 1.55 m median camera height: ×1.11 and ×1.80 COLMAP units per met
 Yaw and plan offset are still the defaults (camera centroid on the room centre); refine with
 `--yaw` once a wall or the driveway edge is identifiable in the splat.
 
-**What this says about the capture.** The exterior walks were shot with the phone pointed
-down the path: the frames that include the house are the tall 21.7:10 slices with sky above
-and little horizontal overlap, and SIFT found nothing stable on siding and glass. The ground
-registered because it is textured and continuous. For a facade splat the reshoot in
+**What this says about the capture.** The sparse clouds under-represent what the frames hold:
+the front clip walks along the side of the house with the siding, windows and porch in view,
+but SIFT finds nothing stable on white siding, so the point cloud shows gravel and trim.
+Training does not have that limit; the Brush run on the same poses reconstructs the wall,
+windows and utility box (docs/screens/m5-photoreal.png). The ground registered best because
+it is textured and continuous. For a facade splat the reshoot in
 CAPTURE-PLAN.md § 4 stands, with two additions: hold the phone level at the facade (not
 down at the path), and shoot the stills with the same lens as the video, or not at all.
 Scaniverse on-device would sidestep all of this for the exterior.

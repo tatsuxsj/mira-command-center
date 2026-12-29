@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark'
 import { useStore } from '@/store'
-import { homeAdapter, levels, roomBounds, roomById, rooms } from '@/adapters/home'
+import { homeAdapter, houseBounds, levels, roomBounds, roomById, rooms } from '@/adapters/home'
 import type { HouseSnapshot, RoomLive } from '@/adapters/home'
 import { homeSceneRect } from '@/lib/layout'
 import { D, ease, motion } from '@/tokens/motion'
@@ -11,11 +11,14 @@ import { cubicBezier, lerp } from '@/lib/bezier'
 import { anchorSlot, bumpAnchors, setAnchor } from './anchors'
 import { Tween } from './tween'
 import { lightDot } from './textures'
-import { GOLD } from './shaders'
+import { GOLD, TEAL } from './shaders'
 
 const easeLayout = cubicBezier(ease.layout)
 const UP = new THREE.Vector3(0, 0, 1)
 const gold = new THREE.Color(...GOLD)
+const teal = new THREE.Color(...TEAL)
+const DEFAULT_ELEV = 0.62 // radians above the horizon
+const DRIFT_PAUSE_MS = 20000
 
 interface Loaded {
   room: string
@@ -78,14 +81,37 @@ export function HouseSplat({ alphaRef }: { alphaRef: React.MutableRefObject<numb
         return { id: h.id, room: h.room, sprite, mat, a: 0 }
       })
   }, [hotspots])
-  const orbit = useRef({ yaw: 0.6, from: { x: 0, y: 0, z: 0, d: 20 }, to: { x: 0, y: 0, z: 0, d: 20 }, tw: new Tween(1), target: null as string | null, framed: false })
+  const orbit = useRef({ yaw: 0.6, elev: DEFAULT_ELEV, zoom: 1, lastInput: -Infinity, view: 0, from: { x: 0, y: 0, z: 0, d: 20 }, to: { x: 0, y: 0, z: 0, d: 20 }, tw: new Tween(1), target: null as string | null, framed: false })
   const replay = useRef<{ t: number; snap: HouseSnapshot | null }>({ t: NaN, snap: null })
   const tmp = useMemo(() => new THREE.Vector3(), [])
   const raycaster = useMemo(() => new THREE.Raycaster(), [])
 
-  // load every room that has a splat file (plus its off-file), add glows
+  /** the house footprint and a ground grid, in the same perspective view, so the cloud reads spatially */
+  const ghost = useMemo(() => {
+    const group = new THREE.Group()
+    const lineMat = new THREE.LineBasicMaterial({ color: teal, transparent: true, opacity: 0.45, depthWrite: false })
+    for (const r of rooms) {
+      if (r.floor === 'exterior') continue
+      const z = levels[r.floor].elevation + 0.03
+      const pts = r.footprint.map(([x, y]) => new THREE.Vector3(r.origin[0] + x, r.origin[1] + y, z))
+      const geo = new THREE.BufferGeometry().setFromPoints(pts)
+      group.add(new THREE.LineLoop(geo, lineMat))
+    }
+    const grid = new THREE.GridHelper(60, 60, teal, teal)
+    grid.rotation.x = Math.PI / 2
+    grid.position.set(9, 8, -0.02)
+    const gm = grid.material as THREE.LineBasicMaterial
+    gm.transparent = true
+    gm.opacity = 0.07
+    gm.depthWrite = false
+    group.add(grid)
+    return group
+  }, [])
+
+  // load every room that has a splat file (plus its off-file), add glows and the ghost
   useEffect(() => {
     sub.add(spark)
+    sub.add(ghost)
     for (const g of glows) sub.add(g.sprite)
     const withSplat = rooms.filter((r) => r.splat)
     const st = useStore.getState()
@@ -93,6 +119,7 @@ export function HouseSplat({ alphaRef }: { alphaRef: React.MutableRefObject<numb
       st.patch('splat', { status: 'missing', file: null, count: 0 })
       return () => {
         for (const g of glows) sub.remove(g.sprite)
+        sub.remove(ghost)
         sub.remove(spark)
       }
     }
@@ -159,9 +186,85 @@ export function HouseSplat({ alphaRef }: { alphaRef: React.MutableRefObject<numb
       }
       loaded.current = []
       for (const g of glows) sub.remove(g.sprite)
+      sub.remove(ghost)
       sub.remove(spark)
     }
-  }, [sub, spark, glows])
+  }, [sub, spark, glows, ghost])
+
+  // the panel's "next view" button
+  useEffect(() => {
+    const next = () => {
+      const o = orbit.current
+      o.view += 1
+      o.from = { ...o.to }
+      o.to = frameFor(useStore.getState().scene.target)
+      o.tw.value = 0
+      o.lastInput = performance.now()
+    }
+    window.addEventListener('helm:splat-next-view', next)
+    return () => window.removeEventListener('helm:splat-next-view', next)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // orbit input inside the slot: drag to turn and tilt, wheel to zoom, double-click to reset
+  useEffect(() => {
+    const el = gl.domElement
+    let drag: { x: number; y: number } | null = null
+    const inSlot = (e: MouseEvent) => {
+      const s = useStore.getState()
+      if (s.scene.type !== 'house.splat') return false
+      const rect = homeSceneRect(s.viewport.w, s.viewport.h)
+      return e.clientX >= rect.x && e.clientX <= rect.x + rect.w && e.clientY >= rect.y && e.clientY <= rect.y + rect.h
+    }
+    const down = (e: PointerEvent) => {
+      if (e.shiftKey || e.button !== 0 || !inSlot(e)) return
+      drag = { x: e.clientX, y: e.clientY }
+      el.setPointerCapture(e.pointerId)
+    }
+    const move = (e: PointerEvent) => {
+      if (!drag) return
+      const o = orbit.current
+      o.yaw -= (e.clientX - drag.x) * 0.006
+      o.elev = Math.max(0.12, Math.min(1.35, o.elev + (e.clientY - drag.y) * 0.005))
+      o.lastInput = performance.now()
+      drag = { x: e.clientX, y: e.clientY }
+    }
+    const up = (e: PointerEvent) => {
+      if (drag) el.releasePointerCapture(e.pointerId)
+      drag = null
+    }
+    const wheel = (e: WheelEvent) => {
+      if (!inSlot(e)) return
+      e.preventDefault()
+      const o = orbit.current
+      o.zoom = Math.max(0.35, Math.min(3, o.zoom * Math.exp(e.deltaY * 0.0015)))
+      o.lastInput = performance.now()
+    }
+    const dbl = (e: MouseEvent) => {
+      if (!inSlot(e)) return
+      const o = orbit.current
+      o.zoom = 1
+      o.elev = DEFAULT_ELEV
+      o.lastInput = -Infinity
+      o.from = { ...o.to }
+      o.to = frameFor(useStore.getState().scene.target)
+      o.tw.value = 0
+    }
+    el.addEventListener('pointerdown', down)
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', up)
+    el.addEventListener('wheel', wheel, { passive: false })
+    el.addEventListener('dblclick', dbl)
+    return () => {
+      el.removeEventListener('pointerdown', down)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      el.removeEventListener('pointercancel', up)
+      el.removeEventListener('wheel', wheel)
+      el.removeEventListener('dblclick', dbl)
+    }
+  }, [gl])
 
   // dev pick tool: shift-click in the slot → room-local anchor in the console, clipboard and store
   useEffect(() => {
@@ -206,16 +309,34 @@ export function HouseSplat({ alphaRef }: { alphaRef: React.MutableRefObject<numb
     const c = b.getCenter(new THREE.Vector3())
     const size = b.getSize(new THREE.Vector3())
     const span = Math.max(size.x, size.y, size.z * 1.6)
-    return { x: c.x, y: c.y, z: Math.min(c.z, b.min.z + 1.2), d: Math.max(4, span * 1.05) }
+    return { x: c.x, y: c.y, z: Math.min(c.z, b.min.z + 1.2), d: Math.max(4, span * 1.25) }
   }
+  /** A capture viewpoint as orbit parameters: look-at point, distance, yaw, elevation. */
+  const fromView = (v: { position: [number, number, number]; lookAt: [number, number, number] }) => {
+    const dx = v.position[0] - v.lookAt[0]
+    const dy = v.position[1] - v.lookAt[1]
+    const dz = v.position[2] - v.lookAt[2]
+    const d = Math.hypot(dx, dy, dz)
+    const o = orbit.current
+    o.yaw = Math.atan2(dy, dx)
+    o.elev = Math.max(0.05, Math.asin(dz / d))
+    o.zoom = 1
+    return { x: v.lookAt[0], y: v.lookAt[1], z: v.lookAt[2], d }
+  }
+  const viewsFor = (room: string | null) => (room ? roomById[room]?.splat?.views : loaded.current.filter((l) => l.box).reduce<(typeof rooms)[number] | undefined>((best, l) => (!best || l.on.numSplats > (loaded.current.find((x) => x.room === best.id)?.on.numSplats ?? 0) ? roomById[l.room] : best), undefined)?.splat?.views) ?? []
   const frameFor = (target: string | null) => {
+    const views = viewsFor(target)
+    if (views.length) return fromView(views[orbit.current.view % views.length]!)
     const withBox = loaded.current.filter((l) => l.box)
     if (target) {
       const own = withBox.find((l) => l.room === target)
       if (own?.box) return frameBox(own.box)
     } else if (withBox.length) {
+      // the largest scan together with the main-floor footprint, so the cloud reads against the house
       const largest = withBox.reduce((a, b) => (a.on.numSplats >= b.on.numSplats ? a : b))
-      return frameBox(largest.box!)
+      const mb = houseBounds('main')
+      const union = largest.box!.clone().union(new THREE.Box3(new THREE.Vector3(mb.minX, mb.minY, 0), new THREE.Vector3(mb.maxX, mb.maxY, 2.6)))
+      return frameBox(union)
     }
     const list = target && roomById[target] ? [roomById[target]!] : rooms.filter((r) => r.splat)
     const set = list.length ? list : rooms.filter((r) => r.floor === 'main')
@@ -256,15 +377,21 @@ export function HouseSplat({ alphaRef }: { alphaRef: React.MutableRefObject<numb
       o.to = frameFor(o.target)
       o.tw.value = 0
     }
+    if (import.meta.env.DEV) (window as unknown as { __helmSplat?: unknown }).__helmSplat = { orbit: o, boxes: loaded.current.map((l) => ({ room: l.room, n: l.on.numSplats, box: l.box?.min && [l.box.min.toArray(), l.box.max.toArray()] })) }
     const p = easeLayout(o.tw.step(1, dt * 1000, D('layout')))
     const fx = lerp(o.from.x, o.to.x, p)
     const fy = lerp(o.from.y, o.to.y, p)
     const fz = lerp(o.from.z, o.to.z, p)
     const fd = lerp(o.from.d, o.to.d, p)
-    if (!motion.reduced) o.yaw += dt * 0.04
-    const elev = 0.42
-    cam.position.set(fx + Math.cos(o.yaw) * fd * Math.cos(elev), fy + Math.sin(o.yaw) * fd * Math.cos(elev), fz + fd * Math.sin(elev))
+    if (!motion.reduced && performance.now() - o.lastInput > DRIFT_PAUSE_MS) o.yaw += dt * 0.04
+    const dist = fd * o.zoom
+    cam.position.set(fx + Math.cos(o.yaw) * dist * Math.cos(o.elev), fy + Math.sin(o.yaw) * dist * Math.cos(o.elev), fz + dist * Math.sin(o.elev))
     cam.lookAt(fx, fy, fz)
+    // ghost lines fade with the pass
+    ghost.traverse((obj) => {
+      const m = (obj as THREE.Line).material as THREE.LineBasicMaterial | undefined
+      if (m && 'opacity' in m) m.opacity = (obj.type === 'GridHelper' ? 0.07 : 0.45) * alpha
+    })
 
     // light state: live or replay, same source as the schematic
     let roomState: Map<string, RoomLive> = new Map(s.home.rooms.map((r) => [r.id, r]))

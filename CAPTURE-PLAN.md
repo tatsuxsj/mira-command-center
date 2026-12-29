@@ -102,9 +102,12 @@ Full per-file flags are in `capture/manifest.json`. Summary:
 
 ### 4a. Exterior: what the first reconstruction found (2026-12-28)
 
-COLMAP on the exterior clips registered the lawn, the patio and the driveway ground, and no
-facade (docs/PIPELINE.md § Results). The stills did not register at all. The exterior is
-therefore back on the reshoot list, as a specific pass:
+COLMAP on the exterior clips registered the side path and the backyard but none of the 52
+stills (docs/PIPELINE.md § Results). Trained with Brush on those poses, the clips do yield
+photoreal splats of what they walked past: the side of the house with its siding, windows and
+utility box, and the backyard with the deck stairs and the stepping-stone path. What is still
+missing is the **street facade and the porch as a whole**: the stills that show them did not
+link to the clips. The reshoot for that pass:
 
 - walk two loops around the house at ~3 m and ~8 m from the walls, phone **level** and aimed
   at the facade, landscape 4:3, 60–70 % overlap, 1 frame per step; plus one loop of the

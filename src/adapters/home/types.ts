@@ -23,7 +23,13 @@ export interface Room {
    * Aligned Gaussian splat for this room. `transform` is a column-major 4×4 into house metres.
    * `offFile` is the lights-off counterpart for the cross-fade; without it, lit devices glow.
    */
-  splat?: { file: string; transform: number[]; offFile?: string }
+  splat?: {
+    file: string
+    transform: number[]
+    offFile?: string
+    /** capture viewpoints in house metres; the photoreal camera starts here (tools/export_views.py) */
+    views?: { position: [number, number, number]; lookAt: [number, number, number] }[]
+  }
 }
 
 export interface RoomsFile {

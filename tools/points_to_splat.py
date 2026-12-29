@@ -66,7 +66,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("src")
     ap.add_argument("dst")
-    ap.add_argument("--transform", help="JSON with 16 numbers (column-major 4x4) applied to points before writing")
+    ap.add_argument("--transform", help="alignment JSON from align_room.py; by default only its scale is used, to size the gaussians in metres, and the points stay in the reconstruction frame because the renderer applies rooms.json's transform")
+    ap.add_argument("--bake", action="store_true", help="also apply the transform to the points (then rooms.json must hold the identity)")
     ap.add_argument("--radius", type=float, default=0.04, help="gaussian radius in output units (metres)")
     ap.add_argument("--opacity", type=float, default=0.85)
     ap.add_argument("--min-track", type=int, default=3, help="points3D.txt only: minimum track length")
@@ -81,14 +82,13 @@ def main() -> int:
     else:
         xyz, rgb, _ = read_colmap_ply(src)
 
+    s = 1.0
     if args.transform:
         m = np.array(json.load(open(args.transform))["transform"], dtype=np.float64).reshape(4, 4).T  # column-major → row-major
-        hom = np.concatenate([xyz, np.ones((len(xyz), 1))], axis=1)
-        xyz = (hom @ m.T)[:, :3]
-        # scale change affects the gaussian radius too
-        s = np.cbrt(abs(np.linalg.det(m[:3, :3])))
-    else:
-        s = 1.0
+        s = np.cbrt(abs(np.linalg.det(m[:3, :3])))  # units per metre
+        if args.bake:
+            hom = np.concatenate([xyz, np.ones((len(xyz), 1))], axis=1)
+            xyz = (hom @ m.T)[:, :3]
 
     # trim outliers: keep points within 3 MAD of the centroid per axis
     med = np.median(xyz, axis=0)
@@ -96,11 +96,12 @@ def main() -> int:
     keep = np.all(np.abs(xyz - med) < 6 * mad, axis=1)
     xyz, rgb = xyz[keep], rgb[keep]
 
-    scale_log = math.log(args.radius)
+    # radius is given in metres; without --bake the file stays in reconstruction units
+    scale_log = math.log(args.radius if args.bake else args.radius / s)
     opacity_logit = math.log(args.opacity / (1 - args.opacity))
     Path(args.dst).parent.mkdir(parents=True, exist_ok=True)
     write_gaussian_ply(Path(args.dst), xyz, rgb, scale_log, opacity_logit)
-    print(f"wrote {len(xyz)} gaussians (radius {args.radius} m, unit scale ×{s:.3f}) → {args.dst}")
+    print(f"wrote {len(xyz)} gaussians (radius {args.radius} m, {'baked' if args.bake else 'reconstruction frame'}, scale ×{s:.3f}) → {args.dst}")
     return 0
 
 

@@ -7,9 +7,10 @@ Home Assistant socket.
 Status: milestone 6, v1 feature-complete on this machine. Shell, Home Manager (schematic and
 photoreal), the Node server with Mira's streamed answers and validated tool calls, real RSS
 news, a vehicle adapter boundary with a stub, calendar/energy/projects/media on mock data.
-Not yet exercised: the live Claude path (no credentials on the build machine), the Home
-Assistant adapter against a real instance, a trained splat. docs/PIPELINE.md has the splat
-handoff. Sections marked *planned* describe what later milestones build. Run with
+Photoreal shows two splats trained on this Mac with Brush (backyard, side of the house), each
+entered at its capture viewpoints. Not yet exercised: the live Claude path (no credentials on
+the build machine) and the Home Assistant adapter against a real instance. The street facade
+needs its own capture pass. docs/PIPELINE.md has the full pipeline and results. Sections marked *planned* describe what later milestones build. Run with
 `npm run dev` on port 5180; `node tools/verify.mjs --perf` drives the flows in Playwright's
 Chromium and writes screenshots to `docs/screens/`.
 
@@ -213,6 +214,12 @@ Milestone 3 measurement (M4 Mac, 1440 × 900, dpr 2, canvas capped at 1.5): land
 open-widget and switch-widget transitions all ran at the display's 120 Hz with no frame
 over 20 ms. The return-to-landing transition measured 51 fps with a 47 ms worst frame in
 the one sample taken while the pane was on screen; later samples were taken with the pane
-hidden and are invalid. First task of milestone 4: reproduce with the pane visible, and if
-it holds, cut it (suspects: four blurred tiles fading in while pods are in transit, greeting
-text entering on the same frame). A `?perf` stats overlay is still to add.
+hidden and are invalid. Re-measured in Playwright Chromium (Metal, headless): every shell
+transition at the 60 Hz cap with no frame over 20 ms.
+
+Photoreal (2026-12-29, two trained splats, 1.0 M gaussians total): 38 fps steady in the
+headless run, 41 fps entering, worst frames 60–70 ms. Halving the splat count from 1.8 M
+changed it from 32 to 38 fps, so the cost is mostly per-frame sorting and the second render
+pass, not gaussian count. Open items, in order: lower the pixel ratio for the splat pass
+only, try Spark's `lod` option, skip the main-scene render when the slot covers the view.
+A `?perf` stats overlay is still to add.
