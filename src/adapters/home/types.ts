@@ -19,7 +19,11 @@ export interface Room {
   height: number
   adjacent: string[]
   devices: Device[]
-  splat?: { file: string; transform: number[] }
+  /**
+   * Aligned Gaussian splat for this room. `transform` is a column-major 4×4 into house metres.
+   * `offFile` is the lights-off counterpart for the cross-fade; without it, lit devices glow.
+   */
+  splat?: { file: string; transform: number[]; offFile?: string }
 }
 
 export interface RoomsFile {

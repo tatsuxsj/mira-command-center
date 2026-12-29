@@ -41,6 +41,8 @@ const fps = (label, act) =>
           switchNews: () => pod('News').click(),
           home: () => document.querySelector('.mark').click(),
           focusKitchen: () => document.querySelector('.room-label[data-room="main-kitchen"]')?.click(),
+          photoreal: () => [...document.querySelectorAll('.seg button')].find((b) => b.textContent.includes('Photoreal'))?.click(),
+          schematic: () => [...document.querySelectorAll('.seg button')].find((b) => b.textContent.includes('Schematic'))?.click(),
           none: () => {},
         }
         let n = 0
@@ -64,6 +66,13 @@ const fps = (label, act) =>
     [label, act],
   )
 
+process.on('uncaughtException', async (e) => {
+  console.log('FAILED:', e.message.split('\n')[0])
+  console.log(errors.length ? `console errors:\n  ${errors.join('\n  ')}` : 'console errors: none')
+  await page.screenshot({ path: `${out}/failure.png` }).catch(() => {})
+  await browser.close()
+  process.exit(1)
+})
 await page.goto(url, { waitUntil: 'networkidle' })
 await sleep(1500)
 const renderer = await page.evaluate(() => {
@@ -114,8 +123,21 @@ await sleep(400)
 await page.locator('.home-side .back').click()
 await sleep(1200)
 await page.locator('.seg button', { hasText: 'Photoreal' }).click()
-await sleep(900)
-await shot('m4-photoreal-placeholder')
+await page.waitForFunction(() => !document.querySelector('.splat-placeholder') || /trained|loading/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {})
+await sleep(2500)
+const badge = await page.locator('.splat-badge').innerText().catch(() => 'no badge')
+const placeholder = await page.locator('.splat-placeholder').innerText().catch(() => '')
+const hotspots = await page.locator('.hotspot').evaluateAll((els) => els.filter((e) => parseFloat(e.style.opacity) > 0.5).length)
+console.log('photoreal:', badge || placeholder, '| visible hotspots:', hotspots)
+await shot('m5-photoreal')
+if (hotspots > 0) {
+  const first = page.locator('.hotspot.light').filter({ has: page.locator('i') }).first()
+  const label0 = await first.getAttribute('aria-label')
+  await first.click({ force: true })
+  await sleep(600)
+  console.log('hotspot click:', label0, '→', await first.getAttribute('aria-label'))
+  await shot('m5-photoreal-hotspot')
+}
 await page.locator('.seg button', { hasText: 'Schematic' }).click()
 await sleep(400)
 
@@ -133,8 +155,15 @@ if (perf) {
   const r = []
   r.push(await fps('idle', 'none'))
   r.push(await fps('open home', 'openHome'))
-  await sleep(300)
+  await sleep(600)
   r.push(await fps('focus kitchen', 'focusKitchen'))
+  await sleep(300)
+  await page.locator('.home-side .back').click({ force: true }).catch(() => {})
+  await sleep(300)
+  r.push(await fps('home → photoreal', 'photoreal'))
+  await sleep(2500)
+  r.push(await fps('photoreal orbit (steady)', 'none'))
+  r.push(await fps('photoreal → schematic', 'schematic'))
   await sleep(300)
   r.push(await fps('switch news', 'switchNews'))
   await sleep(300)

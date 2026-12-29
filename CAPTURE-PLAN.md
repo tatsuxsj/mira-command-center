@@ -99,6 +99,20 @@ Full per-file flags are in `capture/manifest.json`. Summary:
 
 **Why the app choice:** Scaniverse (Niantic) runs on this Android phone, trains the splat on-device, exports PLY and SPZ for free, and its capture mode is effectively a guided video pass, which is what rooms and stairwells need. Polycam also runs on Android and has a splat mode with better cleanup but exports only on a paid plan. Luma's cloud takes uploaded video from any device and is a fine fallback for the big exterior clips. Plain photos and video stay the right choice where we want control over frame selection and joint registration (hallways, stairwell, lights-off pairs).
 
+
+### 4a. Exterior: what the first reconstruction found (2026-12-28)
+
+COLMAP on the exterior clips registered the lawn, the patio and the driveway ground, and no
+facade (docs/PIPELINE.md § Results). The stills did not register at all. The exterior is
+therefore back on the reshoot list, as a specific pass:
+
+- walk two loops around the house at ~3 m and ~8 m from the walls, phone **level** and aimed
+  at the facade, landscape 4:3, 60–70 % overlap, 1 frame per step; plus one loop of the
+  roofline tilted up
+- video at 30 fps, slow, or Scaniverse on-device which handles the registration itself
+- no mixed lenses: one lens for the whole exterior
+- lights-on at dusk and the same loop lights-off, if the lights-off cross-fade is wanted outside
+
 ## 5. How each media type is used
 
 - **JPEG photos:** training frames as-is. 50 MP frames downscaled to 4080 px long edge; the rest used at native size.
@@ -106,6 +120,8 @@ Full per-file flags are in `capture/manifest.json`. Summary:
 - **RAW:** none present. If a future capture produces RAW, develop to 16-bit TIFF with fixed white balance for cleaner training frames.
 
 ## 6. Pipeline
+
+> Superseded in detail by [docs/PIPELINE.md](docs/PIPELINE.md), which has the working commands and the tool scripts under `tools/`. The outline below is kept for the reshoot context.
 
 Each step lists the tool, the command or setting, and whether it runs here or on your machine. Steps marked **you** need a GPU, the phone or an account, so I write the instructions and stop.
 

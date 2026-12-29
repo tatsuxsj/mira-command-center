@@ -9,6 +9,7 @@ import { Tween } from './tween'
 import { hideAllAnchors } from './anchors'
 
 const HouseSchematic = lazy(() => import('./HouseSchematic').then((m) => ({ default: m.HouseSchematic })))
+const HouseSplat = lazy(() => import('./HouseSplat').then((m) => ({ default: m.HouseSplat })))
 
 /**
  * The one always-mounted canvas. Orthographic, 1 unit = 1 CSS px, origin at viewport centre.
@@ -18,9 +19,13 @@ export function SceneCanvas({ collapseRef }: { collapseRef: React.MutableRefObje
   const { w, h } = useStore((s) => s.viewport)
   const idleAlpha = useRef(1)
   const houseAlpha = useRef(0)
+  const splatAlpha = useRef(0)
   const houseWanted = useStore((s) => s.scene.type.startsWith('house'))
+  const splatWanted = useStore((s) => s.scene.type === 'house.splat')
   const everHouse = useRef(false)
+  const everSplat = useRef(false)
   if (houseWanted) everHouse.current = true
+  if (splatWanted) everSplat.current = true
   const pick = houseWanted
 
   useEffect(() => {
@@ -38,7 +43,7 @@ export function SceneCanvas({ collapseRef }: { collapseRef: React.MutableRefObje
         style={{ width: w, height: h }}
         flat
       >
-        <WorldDriver idleAlpha={idleAlpha} houseAlpha={houseAlpha} />
+        <WorldDriver idleAlpha={idleAlpha} houseAlpha={houseAlpha} splatAlpha={splatAlpha} />
         <IdleScene alphaRef={idleAlpha} />
         {everHouse.current && (
           <Suspense fallback={null}>
@@ -47,20 +52,30 @@ export function SceneCanvas({ collapseRef }: { collapseRef: React.MutableRefObje
         )}
         <Mira3D collapseRef={collapseRef} />
         <DimPlane />
+        {everSplat.current && (
+          <Suspense fallback={null}>
+            <HouseSplat alphaRef={splatAlpha} />
+          </Suspense>
+        )}
       </Canvas>
     </div>
   )
 }
 
 /** Cross-fades scenes: idle furniture on the landing, the house while Home is open. */
-function WorldDriver({ idleAlpha, houseAlpha }: { idleAlpha: React.MutableRefObject<number>; houseAlpha: React.MutableRefObject<number> }) {
+function WorldDriver({ idleAlpha, houseAlpha, splatAlpha }: { idleAlpha: React.MutableRefObject<number>; houseAlpha: React.MutableRefObject<number>; splatAlpha: React.MutableRefObject<number> }) {
   const idle = useRef(new Tween(1))
   const house = useRef(new Tween(0))
+  const splat = useRef(new Tween(0))
   useFrame((_, dt) => {
     const s = useStore.getState()
     const ms = dt * 1000
     idleAlpha.current = idle.current.step(s.scene.type === 'idle' && s.layout.mode === 'landing' ? 1 : 0, ms, Dworld())
-    houseAlpha.current = house.current.step(s.scene.type.startsWith('house') ? 1 : 0, ms, Dworld())
+    // the schematic stays visible under the splat only until the splat is ready; the two projections differ
+    const splatOn = s.scene.type === 'house.splat' && s.splat.status !== 'missing'
+    const schematicTarget = s.scene.type === 'house.schematic' ? 1 : s.scene.type === 'house.splat' ? (s.splat.status === 'ready' ? 0 : 1) : 0
+    houseAlpha.current = house.current.step(schematicTarget, ms, Dworld())
+    splatAlpha.current = splat.current.step(splatOn ? 1 : 0, ms, Dworld())
   })
   return null
 }

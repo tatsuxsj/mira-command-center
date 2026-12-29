@@ -4,11 +4,13 @@ Desktop web command centre with an always-present assistant, Mira. One shell, on
 canvas, widgets as plug-ins, a small Node server that holds the Anthropic key and the
 Home Assistant socket.
 
-Status: milestone 4. Shell plus Home Manager schematic: generated cutaway isometric from
-`data/rooms.json` in the world canvas, room focus fly-in, side panel with controls, mock
-adapter simulating a day, replay slider. Sections marked *planned* describe what later
-milestones build. Run with `npm run dev` on port 5180; `node tools/verify.mjs --perf`
-drives the flows in Playwright's Chromium and writes screenshots to `docs/screens/`.
+Status: milestone 5. Shell, Home Manager schematic, and Photoreal mode: Spark splat
+renderer in a scissored perspective pass, hotspots from device anchors, pipeline tools for
+frames → COLMAP (pycolmap) → ground-plane alignment → stand-in splat. Two exterior
+reconstructions (backyard lawn, front ground) load as sparse stand-ins; the facades did not
+register and are on the reshoot list. Training handoff and results in docs/PIPELINE.md. Sections marked *planned* describe what later milestones build. Run with
+`npm run dev` on port 5180; `node tools/verify.mjs --perf` drives the flows in Playwright's
+Chromium and writes screenshots to `docs/screens/`.
 
 ## Repo layout
 
@@ -33,7 +35,8 @@ helm/
     store/                 index.ts (zustand root, slices, actions) · mock.ts (milestone 3 data)
     shell/                 Frame · HudBar · MiraMark · AnswerStrip · AskBar · Lanes · Pods · Tiles ·
                            Tether · PanelHost · Greeting · PanelChrome · shell.css
-    scene/                 SceneCanvas (one Canvas, dim plane) · IdleScene · Mira3D · shaders · tween · coords
+    scene/                 SceneCanvas (one Canvas, dim plane) · IdleScene · Mira3D · HouseSchematic · HouseSplat ·
+                           anchors (canvas→DOM bridge) · shaders · tween · coords
     assistant/             router.ts (intents + local answers) · context.ts (WidgetContext, speak) · tts.ts
     widgets/
       contract.ts · registry.ts
@@ -41,7 +44,10 @@ helm/
     adapters/home/         types.ts · rooms.ts (typed graph + geometry helpers) · mock.ts · homeAssistant.ts · index.ts
     adapters/              *(planned)* vehicle (stub) · news (rss)
   server/                  *(planned, milestone 6)* Fastify: /api/ask SSE, /api/tts, /api/ha proxy
-  tools/                   verify.mjs (Playwright flow + frame sampling) · *(planned)* extract_frames.py · align_rooms.py
+  tools/                   verify.mjs (Playwright flow + frame sampling) · extract_frames.py · colmap_pipeline.sh ·
+                           align_room.py · points_to_splat.py · requirements.txt
+  public/splats/           gitignored. aligned PLY/SPZ per room, served as /splats/<file>
+  data/transforms/         alignment JSON per reconstruction (committed; small)
   docs/screens/            milestone screenshots
 ```
 

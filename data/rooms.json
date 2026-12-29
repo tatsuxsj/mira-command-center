@@ -1,184 +1,1222 @@
 {
-  "$comment": "House graph. Metres, plan view. Origin at the front door, x runs right when facing the house from the street, y runs toward the rear. Footprints are polygons in room-local metres from `origin`. Floor assignment of the main-floor rooms is INFERRED from the 2026-12-11 walking clips and must be confirmed (CAPTURE-PLAN.md § 7). Dimensions are estimates for the schematic, to be replaced by splat-derived measurements in milestone 5.",
+  "$comment": "House graph. Metres, plan view. Origin at the front door, x runs right when facing the house from the street, y runs toward the rear. Footprints are polygons in room-local metres from `origin`. Floor assignment of the main-floor rooms is INFERRED from the 2026-12-11 walking clips and must be confirmed (CAPTURE-PLAN.md \u00a7 7). Dimensions are estimates for the schematic, to be replaced by splat-derived measurements in milestone 5.",
   "levels": {
-    "main": { "elevation": 0, "label": "Main floor" },
-    "lower": { "elevation": -2.9, "label": "Lower level" },
-    "exterior": { "elevation": 0, "label": "Outside" }
+    "main": {
+      "elevation": 0,
+      "label": "Main floor"
+    },
+    "lower": {
+      "elevation": -2.9,
+      "label": "Lower level"
+    },
+    "exterior": {
+      "elevation": 0,
+      "label": "Outside"
+    }
   },
   "rooms": [
     {
-      "id": "entrance-hallway", "name": "Entrance hall", "floor": "main",
-      "origin": [6, 0], "footprint": [[0, 0], [3, 0], [3, 6], [0, 6]], "height": 2.6,
-      "adjacent": ["living-room", "half-bath", "laundry", "main-kitchen", "office-sj", "downstairs-stairwell"],
+      "id": "entrance-hallway",
+      "name": "Entrance hall",
+      "floor": "main",
+      "origin": [
+        6,
+        0
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ],
+      "height": 2.6,
+      "adjacent": [
+        "living-room",
+        "half-bath",
+        "laundry",
+        "main-kitchen",
+        "office-sj",
+        "downstairs-stairwell"
+      ],
       "devices": [
-        { "id": "hall-light", "kind": "light", "entity": "light.entrance_hall", "anchor": [1.5, 3, 2.5] },
-        { "id": "hall-smoke", "kind": "sensor", "entity": "binary_sensor.hall_smoke", "anchor": [1.5, 4.5, 2.55] },
-        { "id": "front-door", "kind": "sensor", "entity": "binary_sensor.front_door", "anchor": [1.5, 0.05, 1.0] }
+        {
+          "id": "hall-light",
+          "kind": "light",
+          "entity": "light.entrance_hall",
+          "anchor": [
+            1.5,
+            3,
+            2.5
+          ]
+        },
+        {
+          "id": "hall-smoke",
+          "kind": "sensor",
+          "entity": "binary_sensor.hall_smoke",
+          "anchor": [
+            1.5,
+            4.5,
+            2.55
+          ]
+        },
+        {
+          "id": "front-door",
+          "kind": "sensor",
+          "entity": "binary_sensor.front_door",
+          "anchor": [
+            1.5,
+            0.05,
+            1.0
+          ]
+        }
       ]
     },
     {
-      "id": "living-room", "name": "Living room", "floor": "main",
-      "origin": [0, 0], "footprint": [[0, 0], [6, 0], [6, 6], [0, 6]], "height": 2.6,
-      "adjacent": ["entrance-hallway", "dining-room"],
+      "id": "living-room",
+      "name": "Living room",
+      "floor": "main",
+      "origin": [
+        0,
+        0
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ],
+      "height": 2.6,
+      "adjacent": [
+        "entrance-hallway",
+        "dining-room"
+      ],
       "devices": [
-        { "id": "living-light", "kind": "light", "entity": "light.living_room", "anchor": [3, 3, 2.5] },
-        { "id": "living-lamp", "kind": "light", "entity": "light.living_lamp", "anchor": [0.6, 5.2, 1.4] },
-        { "id": "living-climate", "kind": "climate", "entity": "climate.main", "anchor": [5.9, 2, 1.5] },
-        { "id": "living-blind", "kind": "blind", "entity": "cover.living_blinds", "anchor": [3, 0.05, 2.0] },
-        { "id": "living-tv", "kind": "media", "entity": "media_player.living_tv", "anchor": [0.1, 3, 1.2] }
+        {
+          "id": "living-light",
+          "kind": "light",
+          "entity": "light.living_room",
+          "anchor": [
+            3,
+            3,
+            2.5
+          ]
+        },
+        {
+          "id": "living-lamp",
+          "kind": "light",
+          "entity": "light.living_lamp",
+          "anchor": [
+            0.6,
+            5.2,
+            1.4
+          ]
+        },
+        {
+          "id": "living-climate",
+          "kind": "climate",
+          "entity": "climate.main",
+          "anchor": [
+            5.9,
+            2,
+            1.5
+          ]
+        },
+        {
+          "id": "living-blind",
+          "kind": "blind",
+          "entity": "cover.living_blinds",
+          "anchor": [
+            3,
+            0.05,
+            2.0
+          ]
+        },
+        {
+          "id": "living-tv",
+          "kind": "media",
+          "entity": "media_player.living_tv",
+          "anchor": [
+            0.1,
+            3,
+            1.2
+          ]
+        }
       ]
     },
     {
-      "id": "dining-room", "name": "Dining", "floor": "main",
-      "origin": [0, 6], "footprint": [[0, 0], [6, 0], [6, 4], [0, 4]], "height": 2.6,
-      "adjacent": ["living-room", "main-kitchen", "master-bedroom"],
+      "id": "dining-room",
+      "name": "Dining",
+      "floor": "main",
+      "origin": [
+        0,
+        6
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          0,
+          4
+        ]
+      ],
+      "height": 2.6,
+      "adjacent": [
+        "living-room",
+        "main-kitchen",
+        "master-bedroom"
+      ],
       "devices": [
-        { "id": "dining-light", "kind": "light", "entity": "light.dining", "anchor": [3, 2, 2.4] },
-        { "id": "dining-blind", "kind": "blind", "entity": "cover.dining_blinds", "anchor": [0.05, 2, 2.0] }
+        {
+          "id": "dining-light",
+          "kind": "light",
+          "entity": "light.dining",
+          "anchor": [
+            3,
+            2,
+            2.4
+          ]
+        },
+        {
+          "id": "dining-blind",
+          "kind": "blind",
+          "entity": "cover.dining_blinds",
+          "anchor": [
+            0.05,
+            2,
+            2.0
+          ]
+        }
       ]
     },
     {
-      "id": "main-kitchen", "name": "Kitchen", "floor": "main",
-      "origin": [6, 6], "footprint": [[0, 0], [5, 0], [5, 6], [0, 6]], "height": 2.6,
-      "adjacent": ["entrance-hallway", "dining-room", "pantry", "laundry", "master-bathroom"],
+      "id": "main-kitchen",
+      "name": "Kitchen",
+      "floor": "main",
+      "origin": [
+        6,
+        6
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ],
+      "height": 2.6,
+      "adjacent": [
+        "entrance-hallway",
+        "dining-room",
+        "pantry",
+        "laundry",
+        "master-bathroom"
+      ],
       "devices": [
-        { "id": "kitchen-light", "kind": "light", "entity": "light.kitchen", "anchor": [2.5, 3, 2.5] },
-        { "id": "kitchen-undercab", "kind": "light", "entity": "light.kitchen_under_cabinet", "anchor": [4.8, 3, 1.5] },
-        { "id": "kitchen-temp", "kind": "sensor", "entity": "sensor.kitchen_temperature", "anchor": [0.1, 5, 1.5] }
+        {
+          "id": "kitchen-light",
+          "kind": "light",
+          "entity": "light.kitchen",
+          "anchor": [
+            2.5,
+            3,
+            2.5
+          ]
+        },
+        {
+          "id": "kitchen-undercab",
+          "kind": "light",
+          "entity": "light.kitchen_under_cabinet",
+          "anchor": [
+            4.8,
+            3,
+            1.5
+          ]
+        },
+        {
+          "id": "kitchen-temp",
+          "kind": "sensor",
+          "entity": "sensor.kitchen_temperature",
+          "anchor": [
+            0.1,
+            5,
+            1.5
+          ]
+        }
       ]
     },
     {
-      "id": "pantry", "name": "Pantry", "floor": "main",
-      "origin": [11, 9], "footprint": [[0, 0], [2, 0], [2, 3], [0, 3]], "height": 2.6,
-      "adjacent": ["main-kitchen"],
-      "devices": [{ "id": "pantry-light", "kind": "light", "entity": "light.pantry", "anchor": [1, 1.5, 2.5] }]
-    },
-    {
-      "id": "laundry", "name": "Laundry", "floor": "main",
-      "origin": [9, 3], "footprint": [[0, 0], [2, 0], [2, 3], [0, 3]], "height": 2.6,
-      "adjacent": ["entrance-hallway", "half-bath", "main-kitchen"],
+      "id": "pantry",
+      "name": "Pantry",
+      "floor": "main",
+      "origin": [
+        11,
+        9
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "height": 2.6,
+      "adjacent": [
+        "main-kitchen"
+      ],
       "devices": [
-        { "id": "laundry-light", "kind": "light", "entity": "light.laundry", "anchor": [1, 1.5, 2.5] },
-        { "id": "washer", "kind": "switch", "entity": "switch.washer", "anchor": [1.7, 0.4, 0.9] }
+        {
+          "id": "pantry-light",
+          "kind": "light",
+          "entity": "light.pantry",
+          "anchor": [
+            1,
+            1.5,
+            2.5
+          ]
+        }
       ]
     },
     {
-      "id": "half-bath", "name": "Half bath", "floor": "main",
-      "origin": [9, 0], "footprint": [[0, 0], [2, 0], [2, 3], [0, 3]], "height": 2.6,
-      "adjacent": ["entrance-hallway", "laundry"],
-      "devices": [{ "id": "halfbath-sconce", "kind": "light", "entity": "light.half_bath", "anchor": [1, 2.9, 1.9] }]
-    },
-    {
-      "id": "office-sj", "name": "Office · SJ", "floor": "main",
-      "origin": [11, 0], "footprint": [[0, 0], [4, 0], [4, 4.5], [0, 4.5]], "height": 2.6,
-      "adjacent": ["entrance-hallway", "shared-bathroom"],
+      "id": "laundry",
+      "name": "Laundry",
+      "floor": "main",
+      "origin": [
+        9,
+        3
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "height": 2.6,
+      "adjacent": [
+        "entrance-hallway",
+        "half-bath",
+        "main-kitchen"
+      ],
       "devices": [
-        { "id": "officesj-light", "kind": "light", "entity": "light.office_sj", "anchor": [2, 2.25, 2.5] },
-        { "id": "officesj-blind", "kind": "blind", "entity": "cover.office_sj_blinds", "anchor": [3.95, 2.25, 2.0] }
+        {
+          "id": "laundry-light",
+          "kind": "light",
+          "entity": "light.laundry",
+          "anchor": [
+            1,
+            1.5,
+            2.5
+          ]
+        },
+        {
+          "id": "washer",
+          "kind": "switch",
+          "entity": "switch.washer",
+          "anchor": [
+            1.7,
+            0.4,
+            0.9
+          ]
+        }
       ]
     },
     {
-      "id": "shared-bathroom", "name": "Shared bath", "floor": "main",
-      "origin": [11, 4.5], "footprint": [[0, 0], [4, 0], [4, 2], [0, 2]], "height": 2.6,
-      "adjacent": ["office-sj", "office-james"],
-      "devices": [{ "id": "sharedbath-light", "kind": "light", "entity": "light.shared_bath", "anchor": [2, 1, 2.5] }]
-    },
-    {
-      "id": "office-james", "name": "Office · James", "floor": "main",
-      "origin": [11, 6.5], "footprint": [[0, 0], [4, 0], [4, 2.5], [2, 2.5], [2, 2.5], [0, 2.5]], "height": 2.6,
-      "adjacent": ["shared-bathroom", "pantry"],
+      "id": "half-bath",
+      "name": "Half bath",
+      "floor": "main",
+      "origin": [
+        9,
+        0
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "height": 2.6,
+      "adjacent": [
+        "entrance-hallway",
+        "laundry"
+      ],
       "devices": [
-        { "id": "officej-light", "kind": "light", "entity": "light.office_james", "anchor": [2, 1.25, 2.5] },
-        { "id": "officej-desk", "kind": "light", "entity": "light.office_james_desk", "anchor": [3.5, 0.5, 0.8] },
-        { "id": "officej-blind", "kind": "blind", "entity": "cover.office_james_blinds", "anchor": [3.95, 1.25, 2.0] }
+        {
+          "id": "halfbath-sconce",
+          "kind": "light",
+          "entity": "light.half_bath",
+          "anchor": [
+            1,
+            2.9,
+            1.9
+          ]
+        }
       ]
     },
     {
-      "id": "master-bedroom", "name": "Master bedroom", "floor": "main",
-      "origin": [0, 10], "footprint": [[0, 0], [6, 0], [6, 5], [0, 5]], "height": 2.4,
-      "adjacent": ["dining-room", "master-bathroom"],
+      "id": "office-sj",
+      "name": "Office \u00b7 SJ",
+      "floor": "main",
+      "origin": [
+        11,
+        0
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          4,
+          4.5
+        ],
+        [
+          0,
+          4.5
+        ]
+      ],
+      "height": 2.6,
+      "adjacent": [
+        "entrance-hallway",
+        "shared-bathroom"
+      ],
       "devices": [
-        { "id": "master-light", "kind": "light", "entity": "light.master_bedroom", "anchor": [3, 2.5, 2.3] },
-        { "id": "master-lamp-l", "kind": "light", "entity": "light.master_lamp_left", "anchor": [0.5, 4.6, 0.7] },
-        { "id": "master-lamp-r", "kind": "light", "entity": "light.master_lamp_right", "anchor": [3.5, 4.6, 0.7] },
-        { "id": "master-blind", "kind": "blind", "entity": "cover.master_blinds", "anchor": [3, 4.95, 1.8] },
-        { "id": "master-climate", "kind": "climate", "entity": "climate.master", "anchor": [0.1, 2.5, 1.5] }
+        {
+          "id": "officesj-light",
+          "kind": "light",
+          "entity": "light.office_sj",
+          "anchor": [
+            2,
+            2.25,
+            2.5
+          ]
+        },
+        {
+          "id": "officesj-blind",
+          "kind": "blind",
+          "entity": "cover.office_sj_blinds",
+          "anchor": [
+            3.95,
+            2.25,
+            2.0
+          ]
+        }
       ]
     },
     {
-      "id": "master-bathroom", "name": "Master bath", "floor": "main",
-      "origin": [6, 12], "footprint": [[0, 0], [5, 0], [5, 3], [0, 3]], "height": 2.4,
-      "adjacent": ["master-bedroom", "main-kitchen"],
+      "id": "shared-bathroom",
+      "name": "Shared bath",
+      "floor": "main",
+      "origin": [
+        11,
+        4.5
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "height": 2.6,
+      "adjacent": [
+        "office-sj",
+        "office-james"
+      ],
       "devices": [
-        { "id": "masterbath-light", "kind": "light", "entity": "light.master_bath", "anchor": [2.5, 1.5, 2.3] },
-        { "id": "masterbath-fan", "kind": "switch", "entity": "fan.master_bath", "anchor": [1, 1.5, 2.35] }
+        {
+          "id": "sharedbath-light",
+          "kind": "light",
+          "entity": "light.shared_bath",
+          "anchor": [
+            2,
+            1,
+            2.5
+          ]
+        }
       ]
     },
     {
-      "id": "garage", "name": "Garage", "floor": "main",
-      "origin": [15, 0], "footprint": [[0, 0], [6, 0], [6, 6.5], [0, 6.5]], "height": 2.8,
-      "adjacent": ["office-sj"],
+      "id": "office-james",
+      "name": "Office \u00b7 James",
+      "floor": "main",
+      "origin": [
+        11,
+        6.5
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          4,
+          2.5
+        ],
+        [
+          2,
+          2.5
+        ],
+        [
+          2,
+          2.5
+        ],
+        [
+          0,
+          2.5
+        ]
+      ],
+      "height": 2.6,
+      "adjacent": [
+        "shared-bathroom",
+        "pantry"
+      ],
       "devices": [
-        { "id": "garage-door", "kind": "sensor", "entity": "cover.garage_door", "anchor": [3, 0.05, 1.2] },
-        { "id": "garage-light", "kind": "light", "entity": "light.garage", "anchor": [3, 3.25, 2.7] },
-        { "id": "ev-charger", "kind": "switch", "entity": "switch.ev_charger", "anchor": [5.9, 4, 1.2] }
+        {
+          "id": "officej-light",
+          "kind": "light",
+          "entity": "light.office_james",
+          "anchor": [
+            2,
+            1.25,
+            2.5
+          ]
+        },
+        {
+          "id": "officej-desk",
+          "kind": "light",
+          "entity": "light.office_james_desk",
+          "anchor": [
+            3.5,
+            0.5,
+            0.8
+          ]
+        },
+        {
+          "id": "officej-blind",
+          "kind": "blind",
+          "entity": "cover.office_james_blinds",
+          "anchor": [
+            3.95,
+            1.25,
+            2.0
+          ]
+        }
       ]
     },
-
     {
-      "id": "downstairs-stairwell", "name": "Stairwell", "floor": "lower",
-      "origin": [9, 6], "footprint": [[0, 0], [2, 0], [2, 3], [0, 3]], "height": 2.3,
-      "adjacent": ["entrance-hallway", "downstairs-hallway", "entertainment-room"],
-      "devices": [{ "id": "stair-light", "kind": "light", "entity": "light.stairwell", "anchor": [1, 1.5, 2.2] }]
-    },
-    {
-      "id": "downstairs-hallway", "name": "Lower hall", "floor": "lower",
-      "origin": [9, 9], "footprint": [[0, 0], [2, 0], [2, 6], [0, 6]], "height": 2.3,
-      "adjacent": ["downstairs-stairwell", "entertainment-room", "downstairs-kitchen", "downstairs-bedroom", "downstairs-bathroom"],
+      "id": "master-bedroom",
+      "name": "Master bedroom",
+      "floor": "main",
+      "origin": [
+        0,
+        10
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          0,
+          5
+        ]
+      ],
+      "height": 2.4,
+      "adjacent": [
+        "dining-room",
+        "master-bathroom"
+      ],
       "devices": [
-        { "id": "lowerhall-light", "kind": "light", "entity": "light.lower_hall", "anchor": [1, 3, 2.2] },
-        { "id": "lowerhall-pir", "kind": "sensor", "entity": "binary_sensor.lower_hall_motion", "anchor": [1.9, 0.2, 2.1] }
+        {
+          "id": "master-light",
+          "kind": "light",
+          "entity": "light.master_bedroom",
+          "anchor": [
+            3,
+            2.5,
+            2.3
+          ]
+        },
+        {
+          "id": "master-lamp-l",
+          "kind": "light",
+          "entity": "light.master_lamp_left",
+          "anchor": [
+            0.5,
+            4.6,
+            0.7
+          ]
+        },
+        {
+          "id": "master-lamp-r",
+          "kind": "light",
+          "entity": "light.master_lamp_right",
+          "anchor": [
+            3.5,
+            4.6,
+            0.7
+          ]
+        },
+        {
+          "id": "master-blind",
+          "kind": "blind",
+          "entity": "cover.master_blinds",
+          "anchor": [
+            3,
+            4.95,
+            1.8
+          ]
+        },
+        {
+          "id": "master-climate",
+          "kind": "climate",
+          "entity": "climate.master",
+          "anchor": [
+            0.1,
+            2.5,
+            1.5
+          ]
+        }
       ]
     },
     {
-      "id": "entertainment-room", "name": "Entertainment", "floor": "lower",
-      "origin": [0, 6], "footprint": [[0, 0], [9, 0], [9, 6], [0, 6]], "height": 2.3,
-      "adjacent": ["downstairs-stairwell", "downstairs-hallway", "downstairs-kitchen"],
+      "id": "master-bathroom",
+      "name": "Master bath",
+      "floor": "main",
+      "origin": [
+        6,
+        12
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "height": 2.4,
+      "adjacent": [
+        "master-bedroom",
+        "main-kitchen"
+      ],
       "devices": [
-        { "id": "ent-light", "kind": "light", "entity": "light.entertainment", "anchor": [4.5, 3, 2.2] },
-        { "id": "ent-tv", "kind": "media", "entity": "media_player.entertainment_tv", "anchor": [0.1, 3, 1.1] }
+        {
+          "id": "masterbath-light",
+          "kind": "light",
+          "entity": "light.master_bath",
+          "anchor": [
+            2.5,
+            1.5,
+            2.3
+          ]
+        },
+        {
+          "id": "masterbath-fan",
+          "kind": "switch",
+          "entity": "fan.master_bath",
+          "anchor": [
+            1,
+            1.5,
+            2.35
+          ]
+        }
       ]
     },
     {
-      "id": "downstairs-kitchen", "name": "Kitchenette", "floor": "lower",
-      "origin": [0, 12], "footprint": [[0, 0], [6, 0], [6, 3], [0, 3]], "height": 2.3,
-      "adjacent": ["entertainment-room", "downstairs-hallway", "backyard"],
-      "devices": [{ "id": "lowerkitchen-light", "kind": "light", "entity": "light.kitchenette", "anchor": [3, 1.5, 2.2] }]
+      "id": "garage",
+      "name": "Garage",
+      "floor": "main",
+      "origin": [
+        15,
+        0
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          6.5
+        ],
+        [
+          0,
+          6.5
+        ]
+      ],
+      "height": 2.8,
+      "adjacent": [
+        "office-sj"
+      ],
+      "devices": [
+        {
+          "id": "garage-door",
+          "kind": "sensor",
+          "entity": "cover.garage_door",
+          "anchor": [
+            3,
+            0.05,
+            1.2
+          ]
+        },
+        {
+          "id": "garage-light",
+          "kind": "light",
+          "entity": "light.garage",
+          "anchor": [
+            3,
+            3.25,
+            2.7
+          ]
+        },
+        {
+          "id": "ev-charger",
+          "kind": "switch",
+          "entity": "switch.ev_charger",
+          "anchor": [
+            5.9,
+            4,
+            1.2
+          ]
+        }
+      ]
     },
     {
-      "id": "downstairs-bedroom", "name": "Lower bedroom", "floor": "lower",
-      "origin": [11, 9], "footprint": [[0, 0], [4, 0], [4, 6], [0, 6]], "height": 2.3,
-      "adjacent": ["downstairs-hallway"],
-      "devices": [{ "id": "lowerbed-light", "kind": "light", "entity": "light.lower_bedroom", "anchor": [2, 3, 2.2] }]
+      "id": "downstairs-stairwell",
+      "name": "Stairwell",
+      "floor": "lower",
+      "origin": [
+        9,
+        6
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "height": 2.3,
+      "adjacent": [
+        "entrance-hallway",
+        "downstairs-hallway",
+        "entertainment-room"
+      ],
+      "devices": [
+        {
+          "id": "stair-light",
+          "kind": "light",
+          "entity": "light.stairwell",
+          "anchor": [
+            1,
+            1.5,
+            2.2
+          ]
+        }
+      ]
     },
     {
-      "id": "downstairs-bathroom", "name": "Lower bath", "floor": "lower",
-      "origin": [11, 6], "footprint": [[0, 0], [4, 0], [4, 3], [0, 3]], "height": 2.3,
-      "adjacent": ["downstairs-hallway"],
-      "devices": [{ "id": "lowerbath-light", "kind": "light", "entity": "light.lower_bath", "anchor": [2, 1.5, 2.2] }]
+      "id": "downstairs-hallway",
+      "name": "Lower hall",
+      "floor": "lower",
+      "origin": [
+        9,
+        9
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ],
+      "height": 2.3,
+      "adjacent": [
+        "downstairs-stairwell",
+        "entertainment-room",
+        "downstairs-kitchen",
+        "downstairs-bedroom",
+        "downstairs-bathroom"
+      ],
+      "devices": [
+        {
+          "id": "lowerhall-light",
+          "kind": "light",
+          "entity": "light.lower_hall",
+          "anchor": [
+            1,
+            3,
+            2.2
+          ]
+        },
+        {
+          "id": "lowerhall-pir",
+          "kind": "sensor",
+          "entity": "binary_sensor.lower_hall_motion",
+          "anchor": [
+            1.9,
+            0.2,
+            2.1
+          ]
+        }
+      ]
     },
-
     {
-      "id": "driveway", "name": "Driveway", "floor": "exterior",
-      "origin": [15, -8], "footprint": [[0, 0], [6, 0], [6, 8], [0, 8]], "height": 0,
-      "adjacent": ["garage"],
-      "devices": [{ "id": "drive-light", "kind": "light", "entity": "light.driveway", "anchor": [0.2, 7.5, 2.4] }]
+      "id": "entertainment-room",
+      "name": "Entertainment room",
+      "floor": "lower",
+      "origin": [
+        0,
+        6
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          9,
+          0
+        ],
+        [
+          9,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ],
+      "height": 2.3,
+      "adjacent": [
+        "downstairs-stairwell",
+        "downstairs-hallway",
+        "downstairs-kitchen"
+      ],
+      "devices": [
+        {
+          "id": "ent-light",
+          "kind": "light",
+          "entity": "light.entertainment",
+          "anchor": [
+            4.5,
+            3,
+            2.2
+          ]
+        },
+        {
+          "id": "ent-tv",
+          "kind": "media",
+          "entity": "media_player.entertainment_tv",
+          "anchor": [
+            0.1,
+            3,
+            1.1
+          ]
+        }
+      ]
     },
     {
-      "id": "backyard", "name": "Backyard", "floor": "exterior",
-      "origin": [-2, 15], "footprint": [[0, 0], [19, 0], [19, 7], [0, 7]], "height": 0,
-      "adjacent": ["downstairs-kitchen"],
-      "devices": [{ "id": "yard-light", "kind": "light", "entity": "light.backyard", "anchor": [8, 0.3, 2.4] }]
+      "id": "downstairs-kitchen",
+      "name": "Kitchenette",
+      "floor": "lower",
+      "origin": [
+        0,
+        12
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "height": 2.3,
+      "adjacent": [
+        "entertainment-room",
+        "downstairs-hallway",
+        "backyard"
+      ],
+      "devices": [
+        {
+          "id": "lowerkitchen-light",
+          "kind": "light",
+          "entity": "light.kitchenette",
+          "anchor": [
+            3,
+            1.5,
+            2.2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "downstairs-bedroom",
+      "name": "Lower bedroom",
+      "floor": "lower",
+      "origin": [
+        11,
+        9
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ],
+      "height": 2.3,
+      "adjacent": [
+        "downstairs-hallway"
+      ],
+      "devices": [
+        {
+          "id": "lowerbed-light",
+          "kind": "light",
+          "entity": "light.lower_bedroom",
+          "anchor": [
+            2,
+            3,
+            2.2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "downstairs-bathroom",
+      "name": "Lower bath",
+      "floor": "lower",
+      "origin": [
+        11,
+        6
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "height": 2.3,
+      "adjacent": [
+        "downstairs-hallway"
+      ],
+      "devices": [
+        {
+          "id": "lowerbath-light",
+          "kind": "light",
+          "entity": "light.lower_bath",
+          "anchor": [
+            2,
+            1.5,
+            2.2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "driveway",
+      "name": "Driveway",
+      "floor": "exterior",
+      "origin": [
+        15,
+        -8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          0,
+          8
+        ]
+      ],
+      "height": 0,
+      "adjacent": [
+        "garage"
+      ],
+      "devices": [
+        {
+          "id": "drive-light",
+          "kind": "light",
+          "entity": "light.driveway",
+          "anchor": [
+            0.2,
+            7.5,
+            2.4
+          ]
+        }
+      ],
+      "splat": {
+        "file": "front.ply",
+        "transform": [
+          1.732883,
+          -0.396527,
+          -0.307549,
+          0.0,
+          -0.396527,
+          -0.40436,
+          -1.712881,
+          0.0,
+          0.307549,
+          1.712881,
+          -0.475557,
+          0.0,
+          18.117418,
+          -3.67956,
+          1.379352,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "backyard",
+      "name": "Backyard",
+      "floor": "exterior",
+      "origin": [
+        -2,
+        15
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          19,
+          0
+        ],
+        [
+          19,
+          7
+        ],
+        [
+          0,
+          7
+        ]
+      ],
+      "height": 0,
+      "adjacent": [
+        "downstairs-kitchen"
+      ],
+      "devices": [
+        {
+          "id": "yard-light",
+          "kind": "light",
+          "entity": "light.backyard",
+          "anchor": [
+            8,
+            0.3,
+            2.4
+          ]
+        }
+      ],
+      "splat": {
+        "file": "backyard.ply",
+        "transform": [
+          0.938486,
+          -0.448237,
+          -0.396195,
+          0.0,
+          -0.448237,
+          -0.038721,
+          -1.017953,
+          0.0,
+          0.396195,
+          1.017953,
+          -0.213179,
+          0.0,
+          7.623205,
+          18.36953,
+          1.564213,
+          1.0
+        ]
+      }
     }
   ]
 }

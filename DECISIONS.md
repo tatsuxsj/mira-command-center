@@ -135,3 +135,56 @@ for Home Assistant changes nothing above the adapter boundary.
 hover and focus for free. The scene projects room centres into a shared Float32Array each
 frame and the labels follow in their own rAF with no React render. Overview shows labels
 for rooms of 9 m² or more; a focused room shows itself and its neighbours.
+
+## D-025 · Spark renders splats in a second, perspective pass scissored to the panel slot
+2026-12-28. The world canvas is orthographic at 1 unit = 1 px so DOM and canvas agree on
+position. Gaussian splats need a perspective camera. Rather than give up pixel alignment,
+`HouseSplat` renders the main scene itself, then renders a sub-scene holding the splats
+with its own perspective camera, scissored and viewported to `homeSceneRect`. One canvas,
+one GL context, no remount; the schematic fades out as the splat becomes ready because the
+two projections cannot overlay. Spark chosen over Gaussian Splats 3D (confirms D-010):
+three.js-native `SplatMesh`, `opacity` for the cross-fade, PLY and SPZ, GPU sort.
+
+## D-026 · Sparse stand-in splat from the SfM points before any training
+2026-12-28. The Mac cannot train (no CUDA; Brush on Metal is hours per room). The COLMAP
+sparse cloud converted to one small gaussian per point exercises the whole browser path:
+loading, alignment transform, scissored camera, hotspot anchors, cross-fade. It is labelled
+"sparse stand-in" in the badge under 200 k splats, and the trained file replaces it with no
+code change, because the alignment is a property of the reconstruction, not the file.
+
+## D-027 · Alignment is a stored 4×4 per room, estimated coarsely then refined by eye
+2026-12-28. `tools/align_room.py` gets up from camera orientations, scale from camera
+height, origin from the room centre, and takes yaw as an argument. ICP against the
+schematic walls would be more precise than the schematic's own estimated dimensions, so it
+is not worth building until the schematic is measured from the splats themselves.
+
+## D-028 · Exterior reconstruction is registered on the driveway entry
+2026-12-28. rooms.json has no "exterior" room; the exterior splat (house, driveway, yard)
+hangs off `driveway` so hotspots and focus have an owner. A dedicated exterior entry can
+replace it once the yard and front are separate reconstructions.
+
+## D-029 · pycolmap for Structure-from-Motion, not the Homebrew binary
+2026-12-28. COLMAP 4.2.1 from Homebrew has no GPU support and its CPU feature matcher aborts
+in faiss (`inverted_list_context == nullptr`) on every matcher type and thread count tried.
+pycolmap 3.11.1 from PyPI bundles its own COLMAP with FLANN matching and runs the same
+extract → sequential match → incremental mapping steps from `tools/colmap_pipeline.py`.
+The shell script stays as documentation of the equivalent CLI for a machine with a working
+build.
+
+## D-030 · Google Photorealistic 3D Tiles deferred
+2026-12-28. Evaluated in docs/PIPELINE.md. Useful for neighbourhood context, but it needs a
+billed Maps Platform key, mandatory attribution in the HUD, georeferencing of the house,
+and masking where the splat sits; the house itself would look worse than the splat. Not for
+v1. Candidate for a Vehicle "route home" scene later.
+
+## D-031 · Up from the dominant plane, not from the phone
+2026-12-28. The first alignment used the mean camera up vector; it was 8–15° off because
+the phone pointed down the path. A RANSAC plane over the sparse points finds the ground in
+a walk-around capture (59–90 % of points) and its normal, signed toward the cameras, is up.
+Falls back to camera up when no plane holds a quarter of the points, e.g. a room scan where
+walls and floor compete.
+
+## D-032 · Photoreal frames the largest splat, a focused room frames its own
+2026-12-28. Framing the union of far-apart partial scans shrinks all of them to specks.
+Default framing is the largest loaded splat; focusing a room with a splat frames that
+splat's trimmed bounds; a room without one falls back to its footprint.

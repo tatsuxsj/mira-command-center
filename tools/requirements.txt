@@ -1,0 +1,4 @@
+av>=14
+pillow>=10
+numpy>=1.26
+plyfile>=1.0

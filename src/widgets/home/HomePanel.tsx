@@ -16,6 +16,7 @@ export default function HomePanel({ focus, ctx }: PanelProps) {
   const target = useStore((s) => s.scene.target)
   const timeline = useStore((s) => s.scene.timeline)
   const mode = useStore((s) => (s.scene.type === 'house.splat' ? 'photoreal' : 'schematic'))
+  const splat = useStore((s) => s.splat)
 
   // the alert pill or an action may open Home with a room in focus
   useEffect(() => {
@@ -56,13 +57,24 @@ export default function HomePanel({ focus, ctx }: PanelProps) {
       </header>
 
       <div className="home-scene-area" style={{ top: HOME_HEAD_H, right: HOME_SIDE_W + 16 }}>
-        {mode === 'photoreal' && (
-          <div className="splat-placeholder glass">
-            <span className="brackets" aria-hidden />
-            <p className="mono">house.splat · no room trained yet · milestone 5</p>
+        {mode === 'photoreal' && splat.status !== 'ready' && (
+          <div className={`splat-placeholder ${splat.status === 'missing' ? 'glass' : ''}`}>
+            {splat.status === 'missing' && <span className="brackets" aria-hidden />}
+            <p className="mono">
+              {splat.status === 'missing' && 'house.splat · no room trained yet · see docs/PIPELINE.md'}
+              {splat.status === 'loading' && `house.splat · loading ${splat.file ?? ''}…`}
+              {splat.status === 'idle' && 'house.splat · starting renderer…'}
+            </p>
           </div>
         )}
-        <RoomLabels rooms={shown} target={target} onPick={(id) => ctx.scene.focus(target === id ? null : id)} />
+        {mode === 'photoreal' && splat.status === 'ready' && (
+          <div className="splat-badge mono">
+            {splat.lastPick ? `picked · ${splat.lastPick} · copied` : `${splat.count.toLocaleString()} splats · ${splat.file}${splat.count < 200_000 ? ' · sparse stand-in, not a trained splat' : ''} · shift-click to pick an anchor`}
+          </div>
+        )}
+        {mode === 'schematic' && <RoomLabels rooms={shown} target={target} onPick={(id) => ctx.scene.focus(target === id ? null : id)} />}
+        {mode === 'photoreal' && splat.status === 'ready' && <Hotspots rooms={shown} />}
+        {mode === 'schematic' && (
         <div className="level-key mono">
           <span>
             <i className="k gold" /> lit
@@ -74,6 +86,7 @@ export default function HomePanel({ focus, ctx }: PanelProps) {
             <i className="k teal lower" /> {levels.lower.label}, beside
           </span>
         </div>
+        )}
       </div>
 
       <aside className="home-side glass" style={{ width: HOME_SIDE_W, top: HOME_HEAD_H }}>
@@ -207,6 +220,60 @@ function RoomDetail({ room, replay, ctx, onBack }: { room: RoomLive; replay: boo
       )}
       {replay && <Note>Replay view. Controls return when you go back to live.</Note>}
     </>
+  )
+}
+
+/** Device hotspots pinned to 3D points in the splat. Click toggles the device through the adapter. */
+function Hotspots({ rooms: shown }: { rooms: RoomLive[] }) {
+  const host = useRef<HTMLDivElement>(null)
+  const devices = useMemo(() => rooms.filter((r) => r.splat).flatMap((r) => r.devices.map((d) => ({ ...d, room: r.id }))), [])
+  const byRoom = useMemo(() => new Map(shown.map((r) => [r.id, r])), [shown])
+  useEffect(() => {
+    let raf = 0
+    let seen = -1
+    const el = host.current!
+    const tick = () => {
+      if (anchorVersion !== seen) {
+        seen = anchorVersion
+        const base = el.getBoundingClientRect()
+        for (const child of Array.from(el.children) as HTMLElement[]) {
+          const a = readAnchor(`hotspot:${child.dataset.device}`)
+          if (!a || a.depth <= 0) {
+            child.style.opacity = '0'
+            child.style.pointerEvents = 'none'
+            continue
+          }
+          child.style.opacity = String(Math.min(1, a.depth))
+          child.style.pointerEvents = 'auto'
+          child.style.transform = `translate3d(${(a.x - base.left).toFixed(1)}px, ${(a.y - base.top).toFixed(1)}px, 0) translate(-50%, -50%)`
+        }
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  return (
+    <div ref={host} className="room-labels">
+      {devices.map((d) => {
+        const r = byRoom.get(d.room)
+        const on = d.kind === 'light' ? (r?.lights[d.id] ?? false) : false
+        return (
+          <button
+            key={d.id}
+            data-device={d.id}
+            className={`hotspot ${d.kind} ${on ? 'on' : ''}`}
+            title={`${d.entity}`}
+            aria-label={`${d.id}${d.kind === 'light' ? (on ? ', on' : ', off') : ''}`}
+            onClick={() => {
+              if (d.kind === 'light') void homeAdapter.call({ type: 'light', device: d.id, on: !on })
+            }}
+          >
+            <i />
+          </button>
+        )
+      })}
+    </div>
   )
 }
 

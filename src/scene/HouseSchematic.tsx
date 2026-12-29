@@ -10,6 +10,7 @@ import { cubicBezier, lerp } from '@/lib/bezier'
 import { GOLD, TEAL } from './shaders'
 import { toWorld } from './coords'
 import { Tween } from './tween'
+import { lightDot } from './textures'
 import { anchorSlot, bumpAnchors, setAnchor } from './anchors'
 
 const ELEV = (35 * Math.PI) / 180 // camera elevation
@@ -48,22 +49,6 @@ function offsetOf(room: Room): [number, number, number] {
   return [0, 0, levels[room.floor].elevation]
 }
 
-let dotTexture: THREE.Texture | null = null
-function lightDot(): THREE.Texture {
-  if (dotTexture) return dotTexture
-  const c = document.createElement('canvas')
-  c.width = c.height = 64
-  const ctx = c.getContext('2d')!
-  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
-  g.addColorStop(0, 'rgba(255,255,255,1)')
-  g.addColorStop(0.35, 'rgba(255,255,255,0.9)')
-  g.addColorStop(0.6, 'rgba(255,255,255,0.25)')
-  g.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, 64, 64)
-  dotTexture = new THREE.CanvasTexture(c)
-  return dotTexture
-}
 
 function buildRoom(room: Room): RoomNode {
   const [dx, dy, z0] = offsetOf(room)

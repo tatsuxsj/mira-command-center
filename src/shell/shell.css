@@ -1462,3 +1462,57 @@ rect.shimmer {
   opacity: var(--disabled);
   cursor: default;
 }
+
+/* ─── photoreal ──────────────────────────────────────────────────────── */
+.splat-placeholder:not(.glass) {
+  background: none;
+  color: var(--ink-3);
+}
+.splat-badge {
+  position: absolute;
+  right: var(--s-3);
+  bottom: var(--s-2);
+  font: var(--t-micro);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.hotspot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.hotspot i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow:
+    0 0 0 3px rgba(6, 10, 18, 0.7),
+    0 0 0 4px var(--line-glass),
+    var(--glow-teal);
+  transition:
+    background var(--dur-state) var(--ease-state),
+    box-shadow var(--dur-state) var(--ease-state);
+}
+.hotspot.light i {
+  animation: pulse 2.4s ease-in-out infinite;
+  animation-play-state: var(--loop-play, running);
+}
+.hotspot.light.on i {
+  background: var(--gold);
+  box-shadow:
+    0 0 0 3px rgba(6, 10, 18, 0.7),
+    0 0 0 4px var(--line-gold),
+    var(--glow-gold);
+}
+.hotspot:hover i {
+  transform: scale(1.3);
+}

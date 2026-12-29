@@ -34,6 +34,8 @@ export interface HelmState {
   vehicle: { name: string; soc: number; rangeKm: number; charging: boolean; pluggedIn: boolean }
   projects: { items: { id: string; name: string; status: 'active' | 'blocked' | 'done'; next: string }[] }
   media: { items: { id: string; title: string; kind: 'album' | 'podcast' | 'film'; progress: number }[]; nowPlaying: string | null }
+  /** photoreal splat loading state, written by the HouseSplat scene */
+  splat: { status: 'idle' | 'loading' | 'ready' | 'missing'; file: string | null; count: number; lastPick: string | null }
 
   openWidget: (id: WidgetId, focus?: string) => void
   goHome: () => void
@@ -81,6 +83,7 @@ export const useStore = create<HelmState>()(
     vehicle: { name: 'Ioniq 5', soc: 0.62, rangeKm: 274, charging: false, pluggedIn: true },
     projects: { items: [] },
     media: { items: [], nowPlaying: null },
+    splat: { status: 'idle', file: null, count: 0, lastPick: null },
 
     openWidget: (id, focus) =>
       set((s) => ({
