@@ -13,7 +13,7 @@ function localAnswer(id: WidgetId, q: string, s: HelmState): string {
   switch (id) {
     case 'home': {
       const lit = s.home.rooms.filter((r) => r.lightsOn)
-      if (/garage|door/i.test(q)) return s.home.alert ? `The garage door has been open for a while. I've brought up the garage.` : 'The garage is closed.'
+      if (/garage|door/i.test(q)) return s.home.alerts.length ? `The garage door has been open for a while. I've brought up the garage.` : 'The garage is closed.'
       if (/temp|warm|cold|thermostat/i.test(q)) {
         const k = s.home.rooms.find((r) => r.id === 'main-kitchen')
         return `The kitchen is ${k?.temp.toFixed(1)} degrees. Average inside is ${(s.home.rooms.reduce((a, r) => a + r.temp, 0) / s.home.rooms.length).toFixed(1)}.`

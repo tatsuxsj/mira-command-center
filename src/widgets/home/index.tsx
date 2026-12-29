@@ -2,11 +2,11 @@ import { lazy } from 'react'
 import { z } from 'zod'
 import { defineWidget } from '../contract'
 import { useStore } from '@/store'
+import { homeAdapter, roomById } from '@/adapters/home'
 
 type Stat = { lit: number; total: number; temp: number; alert: boolean }
 
 function IsoHouseMini({ stat, active }: { stat: Stat; active: boolean }) {
-  // Four rooms as iso quads; lit count fills from the left.
   const cells = [0, 1, 2, 3]
   const litN = Math.min(4, Math.round((stat.lit / Math.max(1, stat.total)) * 4))
   return (
@@ -29,6 +29,8 @@ function IsoHouseMini({ stat, active }: { stat: Stat; active: boolean }) {
   )
 }
 
+const RoomId = z.string().refine((id) => id in roomById, 'unknown room')
+
 export default defineWidget<Stat>({
   id: 'home',
   name: 'Home',
@@ -38,35 +40,72 @@ export default defineWidget<Stat>({
       const rooms = s.home.rooms
       const inside = rooms.filter((r) => r.floor !== 'exterior' && r.id !== 'garage')
       const temp = inside.length ? inside.reduce((a, r) => a + r.temp, 0) / inside.length : 0
-      return { lit: rooms.filter((r) => r.lightsOn).length, total: rooms.length, temp, alert: s.home.alert !== null }
+      return { lit: rooms.filter((r) => r.lightsOn).length, total: rooms.length, temp, alert: s.home.alerts.length > 0 }
     },
-    formatStat: (st) => `${st.temp.toFixed(1)}°`,
+    formatStat: (st) => (st.total ? `${st.temp.toFixed(1)}°` : '—'),
     Visual: IsoHouseMini,
   },
   Panel: lazy(() => import('./HomePanel')),
   scenes: ['house.schematic', 'house.splat'],
+  /** Subscribe the adapter once at shell mount; the store's home slice is a mirror of the adapter. */
+  init: () =>
+    homeAdapter.subscribe((snap) => {
+      useStore.getState().patch('home', { rooms: snap.rooms, alerts: snap.alerts, outdoorC: snap.outdoorC, adapter: homeAdapter.name })
+    }),
   actions: {
     set_light: {
-      description: 'Turn a room light on or off',
-      args: z.object({ room: z.string(), on: z.boolean() }),
+      description: 'Turn all lights in a room on or off',
+      args: z.object({ room: RoomId, on: z.boolean() }),
       mutates: true,
       run: async ({ room, on }) => {
-        const st = useStore.getState()
-        const rooms = st.home.rooms.map((r) => (r.id === room ? { ...r, lightsOn: on } : r))
-        st.patch('home', { rooms })
-        const name = rooms.find((r) => r.id === room)?.name ?? room
-        return { ok: true, summary: `${name} lights ${on ? 'on' : 'off'}` }
+        await homeAdapter.call({ type: 'room_lights', room, on })
+        return { ok: true, summary: `${roomById[room]!.name} lights ${on ? 'on' : 'off'}` }
+      },
+    },
+    set_climate: {
+      description: 'Set a room target temperature in °C',
+      args: z.object({ room: RoomId, target: z.number().min(10).max(30) }),
+      mutates: true,
+      run: async ({ room, target }) => {
+        await homeAdapter.call({ type: 'climate', room, setpoint: target })
+        return { ok: true, summary: `${roomById[room]!.name} set to ${target}°` }
+      },
+    },
+    set_blinds: {
+      description: 'Open or close a room\'s blinds (0 closed … 1 open)',
+      args: z.object({ room: RoomId, position: z.number().min(0).max(1) }),
+      mutates: true,
+      run: async ({ room, position }) => {
+        await homeAdapter.call({ type: 'blind', room, position })
+        return { ok: true, summary: `${roomById[room]!.name} blinds ${position > 0.5 ? 'open' : 'closed'}` }
+      },
+    },
+    close_garage: {
+      description: 'Close the garage door',
+      args: z.object({}),
+      mutates: true,
+      run: async () => {
+        await homeAdapter.call({ type: 'cover', device: 'garage-door', open: false })
+        return { ok: true, summary: 'Garage door closing' }
       },
     },
     show_room: {
       description: 'Fly the camera to a room',
-      args: z.object({ room: z.string() }),
+      args: z.object({ room: RoomId }),
       run: async ({ room }, ctx) => {
         ctx.openWidget('home', room)
         ctx.scene.focus(room)
-        return { ok: true, summary: `Showing ${room}` }
+        return { ok: true, summary: `Showing ${roomById[room]!.name}` }
+      },
+    },
+    show_mode: {
+      description: 'Switch between schematic and photoreal',
+      args: z.object({ mode: z.enum(['schematic', 'photoreal']) }),
+      run: async ({ mode }, ctx) => {
+        ctx.scene.show(mode === 'schematic' ? 'house.schematic' : 'house.splat')
+        return { ok: true, summary: `${mode} view` }
       },
     },
   },
-  intents: [/\b(light|lamp|temp|thermostat|blind|room|garage|kitchen|bedroom|office|house|home|door)\b/i],
+  intents: [/\b(light|lamp|temp|thermostat|blind|room|garage|kitchen|bedroom|office|house|home|door|laundry|bath)\b/i],
 })

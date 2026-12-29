@@ -88,6 +88,16 @@ export function panelRect(w: number, h: number): Rect {
   return { x: laneEdge, y: top, w: w - laneEdge * 2, h: bottom - top }
 }
 
+export const HOME_SIDE_W = 300
+export const HOME_HEAD_H = 64
+
+/** Transparent scene area inside the Home panel: the world canvas shows through here. */
+export function homeSceneRect(w: number, h: number): Rect {
+  const p = panelRect(w, h)
+  const pad = 16
+  return { x: p.x + pad, y: p.y + HOME_HEAD_H + pad, w: p.w - HOME_SIDE_W - pad * 3, h: p.h - HOME_HEAD_H - pad * 2 }
+}
+
 export function greetingTop(w: number, h: number): number {
   return miraCenter(w, h).y + MIRA_R_OUTER + 20
 }

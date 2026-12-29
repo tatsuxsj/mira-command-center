@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 import type { SceneState, SceneType } from '@/scene/types'
 import type { ChatCard, WidgetId } from '@/widgets/contract'
+import type { HomeAlert, RoomLive } from '@/adapters/home/types'
 
 export type Layout = { mode: 'landing' } | { mode: 'widget'; active: WidgetId; focus?: string }
 
@@ -11,15 +12,6 @@ export interface ChatMessage {
   text: string
   at: number
   cards?: ChatCard[]
-}
-
-export interface RoomState {
-  id: string
-  name: string
-  floor: 'main' | 'lower' | 'exterior'
-  lightsOn: boolean
-  temp: number
-  occupied: boolean
 }
 
 export interface HelmState {
@@ -35,7 +27,7 @@ export interface HelmState {
   }
   clock: { now: number }
   weather: { tempC: number; condition: 'rain' | 'cloud' | 'clear'; rainMm: number }
-  home: { rooms: RoomState[]; alert: { id: string; text: string; room: string } | null }
+  home: { rooms: RoomLive[]; alerts: HomeAlert[]; outdoorC: number; adapter: string }
   calendar: { events: { id: string; title: string; start: number; end: number; where?: string }[] }
   energy: { kw: number; todayKwh: number; solarKw: number; history: number[] }
   news: { items: { id: string; title: string; source: string; at: number; url: string }[] }
@@ -82,7 +74,7 @@ export const useStore = create<HelmState>()(
     assistant: { speaking: null, listening: false, thread: [] },
     clock: { now: Date.now() },
     weather: { tempC: 4, condition: 'rain', rainMm: 2.4 },
-    home: { rooms: [], alert: null },
+    home: { rooms: [], alerts: [], outdoorC: NaN, adapter: 'none' },
     calendar: { events: [] },
     energy: { kw: 0, todayKwh: 0, solarKw: 0, history: [] },
     news: { items: [] },

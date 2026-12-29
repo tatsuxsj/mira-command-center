@@ -110,3 +110,28 @@ her leaving.
 ## D-020 · npm, React 19, three r175, R3F 9
 2026-12-28. Versions picked at scaffold time against Node 20.19. pnpm is not on the machine
 and the project does not need workspaces. React 19 is what R3F 9 targets.
+
+## D-021 · Lower level drawn as a plate beside the main floor, not stacked under it
+2026-12-28. At 35° elevation the main floor's front rooms project over anything less than
+about 13 m below the rear rooms, so a stacked lower level either overlaps or forces the
+whole model to shrink by half. Side by side, both plates stay legible in the panel's slot,
+a dashed gold run links the stairwells, and a focused lower room flies in like any other.
+Revisit if the splat-derived geometry makes a true section view worth the space.
+
+## D-022 · Playwright Chromium for verification and frame timing
+2026-12-28. The desktop app's browser pane throttles the page whenever it is hidden, which
+made every frame number after the first two unusable. `tools/verify.mjs` drives the flows
+in Playwright's Chromium (headless still gets the Metal GPU on this Mac), saves screenshots
+to docs/screens and samples frame times through each transition. The pane remains the
+place to look while working; the script is the record.
+
+## D-023 · The store mirrors the adapter; the adapter is the truth
+2026-12-28. `home.rooms` in the store is whatever the adapter last emitted. Panels call the
+adapter for mutations and for replay, never write the slice themselves, so swapping mock
+for Home Assistant changes nothing above the adapter boundary.
+
+## D-024 · Room labels are DOM, positioned from canvas anchors
+2026-12-28. Text in WebGL costs atlases and blurs under scale; DOM labels get crisp type,
+hover and focus for free. The scene projects room centres into a shared Float32Array each
+frame and the labels follow in their own rAF with no React render. Overview shows labels
+for rooms of 9 m² or more; a focused room shows itself and its neighbours.

@@ -4,7 +4,7 @@ import { byId } from '@/widgets/registry'
 export function HudBar() {
   const active = useStore(selectActive)
   const now = useStore((s) => s.clock.now)
-  const alert = useStore((s) => s.home.alert)
+  const alert = useStore((s) => s.home.alerts[0] ?? null)
   const weather = useStore((s) => s.weather)
   const kw = useStore((s) => s.energy.kw)
   const soc = useStore((s) => s.vehicle.soc)

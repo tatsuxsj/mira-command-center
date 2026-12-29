@@ -4,9 +4,11 @@ Desktop web command centre with an always-present assistant, Mira. One shell, on
 canvas, widgets as plug-ins, a small Node server that holds the Anthropic key and the
 Home Assistant socket.
 
-Status: milestone 3. The shell runs: landing, pods, tiles, open/close choreography, Home
-panel skeleton, ask routing, Mira speaking through the browser's own synthesis. Sections
-marked *planned* describe what later milestones build. Run with `npm run dev` on port 5180.
+Status: milestone 4. Shell plus Home Manager schematic: generated cutaway isometric from
+`data/rooms.json` in the world canvas, room focus fly-in, side panel with controls, mock
+adapter simulating a day, replay slider. Sections marked *planned* describe what later
+milestones build. Run with `npm run dev` on port 5180; `node tools/verify.mjs --perf`
+drives the flows in Playwright's Chromium and writes screenshots to `docs/screens/`.
 
 ## Repo layout
 
@@ -36,9 +38,10 @@ helm/
     widgets/
       contract.ts · registry.ts
       mira/ home/ calendar/ energy/ news/ vehicle/ projects/ media/   index.tsx + *Panel.tsx each
-    adapters/              *(planned)* home (mock · homeAssistant) · vehicle (stub) · news (rss)
+    adapters/home/         types.ts · rooms.ts (typed graph + geometry helpers) · mock.ts · homeAssistant.ts · index.ts
+    adapters/              *(planned)* vehicle (stub) · news (rss)
   server/                  *(planned, milestone 6)* Fastify: /api/ask SSE, /api/tts, /api/ha proxy
-  tools/                   *(planned, milestone 5)* extract_frames.py · align_rooms.py
+  tools/                   verify.mjs (Playwright flow + frame sampling) · *(planned)* extract_frames.py · align_rooms.py
   docs/screens/            milestone screenshots
 ```
 
@@ -162,13 +165,18 @@ interface Device {
 }
 ```
 
-`HomeAdapter` is `{ subscribe(cb): unsubscribe; call(service, data): Promise<void>; history(entity, from, to) }`.
-`mock.ts` simulates a day: occupancy by room and hour, temperatures drifting with the
-weather tile, lights following occupancy after dusk. `homeAssistant.ts` speaks the HA
-WebSocket API through the server proxy so the long-lived token never reaches the browser.
+`HomeAdapter` (adapters/home/types.ts): `snapshot()`, `at(hour)`, `tempSeries(room)`,
+`subscribe(cb)`, `call(service)`. The store's `home` slice is a mirror of the adapter's
+snapshot, written by the Home widget's `init`. `MockHomeAdapter` is a pure function of
+(hour, overrides): a weekday occupancy schedule, lights following occupancy after dusk
+(windowless rooms at any hour, hall and exterior dusk-to-bed), setpoint schedule 17/19/21 °C
+with per-room offsets and a lag, blinds open 08:00 to dusk, deterministic noise. User
+actions become overrides that hold for two hours of the day. `HomeAssistantAdapter` speaks
+the WebSocket API (auth, get_states, state_changed, call_service) and maps entities through
+rooms.json; written, not yet run against a live instance; real replay needs the recorder API.
 
-Replay scrubs `scene.timeline`; the schematic reads room state from the history ring
-buffer at that hour instead of live state. Live is `timeline = NaN`.
+Replay scrubs `scene.timeline`; the schematic and the side panel read `adapter.at(hour)`
+instead of live state. Live is `timeline = NaN`. Controls are disabled during replay.
 
 ## Build
 

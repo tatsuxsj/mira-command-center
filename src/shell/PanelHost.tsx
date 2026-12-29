@@ -26,14 +26,14 @@ export function PanelHost() {
       {active && ctx && (
         <motion.section
           key={active}
-          className="panel"
+          className={`panel ${byId[active].scenes.includes('idle') ? '' : 'scene-owner'}`}
           style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0, transition: { ...tr.enter(), delay: fromLanding ? sec(delay.panel) : 0 } }}
           exit={{ opacity: 0, y: 10, transition: tr.leave() }}
           aria-label={`${byId[active].name} panel`}
         >
-          <span className="brackets" aria-hidden />
+          {byId[active].scenes.includes('idle') && <span className="brackets" aria-hidden />}
           <Suspense fallback={<div className="panel-loading mono">loading {byId[active].name.toLowerCase()}…</div>}>
             <PanelFor id={active} focus={focus} ctx={ctx} />
           </Suspense>

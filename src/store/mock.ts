@@ -1,36 +1,14 @@
 /**
- * Mock data for milestone 3. Real adapters replace these per widget in later milestones;
- * each widget's init() will own its slice. Everything here is plausible, nothing is real.
+ * Mock data for the widgets that do not have an adapter yet (calendar, energy, news, vehicle,
+ * projects, media). Home comes from adapters/home. Everything here is plausible, nothing is real.
  */
-import { useStore, type RoomState } from './index'
-
-const rooms: RoomState[] = [
-  { id: 'entrance-hallway', name: 'Entrance hall', floor: 'main', lightsOn: true, temp: 20.1, occupied: false },
-  { id: 'living-room', name: 'Living room', floor: 'main', lightsOn: true, temp: 21.4, occupied: true },
-  { id: 'dining-room', name: 'Dining', floor: 'main', lightsOn: false, temp: 21.0, occupied: false },
-  { id: 'main-kitchen', name: 'Kitchen', floor: 'main', lightsOn: true, temp: 22.2, occupied: true },
-  { id: 'half-bath', name: 'Half bath', floor: 'main', lightsOn: false, temp: 20.4, occupied: false },
-  { id: 'laundry', name: 'Laundry', floor: 'main', lightsOn: false, temp: 19.8, occupied: false },
-  { id: 'office-james', name: 'Office · James', floor: 'main', lightsOn: true, temp: 21.9, occupied: true },
-  { id: 'office-sj', name: 'Office · SJ', floor: 'main', lightsOn: false, temp: 21.1, occupied: false },
-  { id: 'shared-bathroom', name: 'Shared bath', floor: 'main', lightsOn: false, temp: 20.6, occupied: false },
-  { id: 'master-bedroom', name: 'Master bedroom', floor: 'main', lightsOn: false, temp: 19.6, occupied: false },
-  { id: 'master-bathroom', name: 'Master bath', floor: 'main', lightsOn: false, temp: 20.2, occupied: false },
-  { id: 'downstairs-stairwell', name: 'Stairwell', floor: 'lower', lightsOn: true, temp: 19.2, occupied: false },
-  { id: 'entertainment-room', name: 'Entertainment', floor: 'lower', lightsOn: false, temp: 18.9, occupied: false },
-  { id: 'downstairs-hallway', name: 'Lower hall', floor: 'lower', lightsOn: false, temp: 18.8, occupied: false },
-  { id: 'downstairs-kitchen', name: 'Kitchenette', floor: 'lower', lightsOn: false, temp: 18.7, occupied: false },
-  { id: 'downstairs-bedroom', name: 'Lower bedroom', floor: 'lower', lightsOn: false, temp: 18.5, occupied: false },
-  { id: 'downstairs-bathroom', name: 'Lower bath', floor: 'lower', lightsOn: false, temp: 18.6, occupied: false },
-  { id: 'garage', name: 'Garage', floor: 'main', lightsOn: false, temp: 9.4, occupied: false },
-]
+import { useStore } from './index'
 
 const hourMs = 3600_000
 const dayStart = new Date().setHours(0, 0, 0, 0)
 
 export function installMock(): () => void {
   const s = useStore.getState()
-  s.patch('home', { rooms, alert: { id: 'garage-open', text: 'Garage door open 12 min', room: 'garage' } })
   s.patch('calendar', {
     events: [
       { id: 'e1', title: 'Standup', start: dayStart + 9.5 * hourMs, end: dayStart + 9.75 * hourMs },

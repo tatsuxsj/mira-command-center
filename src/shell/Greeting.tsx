@@ -14,7 +14,7 @@ export function Greeting() {
   const landing = useStore((s) => s.layout.mode === 'landing')
   const { w, h } = useStore((s) => s.viewport)
   const now = useStore((s) => s.clock.now)
-  const alert = useStore((s) => s.home.alert)
+  const alert = useStore((s) => s.home.alerts[0] ?? null)
   const m = miraCenter(w, h)
   const top = greetingTop(w, h)
   const status = alert ? `one alert · ${alert.text.toLowerCase()}` : 'listening · idle'

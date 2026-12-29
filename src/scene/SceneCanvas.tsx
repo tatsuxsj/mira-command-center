@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { Suspense, lazy, useEffect, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useStore } from '@/store'
@@ -6,27 +6,45 @@ import { Dworld } from '@/tokens/motion'
 import { IdleScene } from './IdleScene'
 import { Mira3D } from './Mira3D'
 import { Tween } from './tween'
+import { hideAllAnchors } from './anchors'
+
+const HouseSchematic = lazy(() => import('./HouseSchematic').then((m) => ({ default: m.HouseSchematic })))
 
 /**
  * The one always-mounted canvas. Orthographic, 1 unit = 1 CSS px, origin at viewport centre.
- * Owns the world fade and dim; scenes read `alphaRef` each frame.
+ * Scenes cross-fade through per-scene alpha refs driven here; they never remount.
  */
 export function SceneCanvas({ collapseRef }: { collapseRef: React.MutableRefObject<number> }) {
   const { w, h } = useStore((s) => s.viewport)
   const idleAlpha = useRef(1)
+  const houseAlpha = useRef(0)
+  const houseWanted = useStore((s) => s.scene.type.startsWith('house'))
+  const everHouse = useRef(false)
+  if (houseWanted) everHouse.current = true
+  const pick = houseWanted
+
+  useEffect(() => {
+    if (!houseWanted) hideAllAnchors()
+  }, [houseWanted])
+
   return (
-    <div className="world" aria-hidden>
+    <div className={`world ${pick ? 'pick' : ''}`} aria-hidden={!pick}>
       <Canvas
         orthographic
-        camera={{ position: [0, 0, 100], near: 0.1, far: 1000, zoom: 1 }}
+        camera={{ position: [0, 0, 100], near: 0.1, far: 1200, zoom: 1 }}
         dpr={[1, 1.5]}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', premultipliedAlpha: true }}
         frameloop="always"
         style={{ width: w, height: h }}
         flat
       >
-        <WorldDriver idleAlpha={idleAlpha} />
+        <WorldDriver idleAlpha={idleAlpha} houseAlpha={houseAlpha} />
         <IdleScene alphaRef={idleAlpha} />
+        {everHouse.current && (
+          <Suspense fallback={null}>
+            <HouseSchematic alphaRef={houseAlpha} />
+          </Suspense>
+        )}
         <Mira3D collapseRef={collapseRef} />
         <DimPlane />
       </Canvas>
@@ -34,13 +52,15 @@ export function SceneCanvas({ collapseRef }: { collapseRef: React.MutableRefObje
   )
 }
 
-/** Fades landing furniture when the scene leaves idle, or when a widget dims the world. */
-function WorldDriver({ idleAlpha }: { idleAlpha: React.MutableRefObject<number> }) {
-  const tw = useRef(new Tween(1))
+/** Cross-fades scenes: idle furniture on the landing, the house while Home is open. */
+function WorldDriver({ idleAlpha, houseAlpha }: { idleAlpha: React.MutableRefObject<number>; houseAlpha: React.MutableRefObject<number> }) {
+  const idle = useRef(new Tween(1))
+  const house = useRef(new Tween(0))
   useFrame((_, dt) => {
     const s = useStore.getState()
-    const target = s.scene.type === 'idle' && s.layout.mode === 'landing' ? 1 : 0
-    idleAlpha.current = tw.current.step(target, dt * 1000, Dworld())
+    const ms = dt * 1000
+    idleAlpha.current = idle.current.step(s.scene.type === 'idle' && s.layout.mode === 'landing' ? 1 : 0, ms, Dworld())
+    houseAlpha.current = house.current.step(s.scene.type.startsWith('house') ? 1 : 0, ms, Dworld())
   })
   return null
 }

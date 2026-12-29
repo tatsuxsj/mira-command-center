@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+/**
+ * Drives the running dev server (http://localhost:5180) through the shell and Home flows,
+ * saves screenshots to docs/screens/, reports console errors and frame timings.
+ *
+ *   node tools/verify.mjs            headless, screenshots + flow checks (software GL)
+ *   node tools/verify.mjs --headed   opens a window; frame timings reflect the real GPU
+ *   node tools/verify.mjs --perf     adds the transition frame-time sampling
+ */
+import { chromium } from 'playwright'
+import { mkdirSync } from 'node:fs'
+
+const headed = process.argv.includes('--headed')
+const perf = process.argv.includes('--perf')
+const url = process.env.HELM_URL ?? 'http://localhost:5180/'
+const out = 'docs/screens'
+mkdirSync(out, { recursive: true })
+
+const browser = await chromium.launch({
+  headless: !headed,
+  args: ['--use-gl=angle', '--use-angle=metal', '--enable-gpu-rasterization', '--ignore-gpu-blocklist'],
+})
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
+const errors = []
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(m.text().split('\n')[0])
+})
+page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+
+const sleep = (ms) => page.waitForTimeout(ms)
+const shot = (name) => page.screenshot({ path: `${out}/${name}.png` })
+const podClick = (name) => page.locator(`.pod[aria-label^="${name}"]`).click({ force: true })
+const fps = (label, act) =>
+  page.evaluate(
+    ([label, act]) =>
+      new Promise((resolve) => {
+        const pod = (n) => [...document.querySelectorAll('.pod')].find((b) => b.getAttribute('aria-label').startsWith(n))
+        const actions = {
+          openHome: () => pod('Home').click(),
+          openEnergy: () => pod('Energy').click(),
+          switchNews: () => pod('News').click(),
+          home: () => document.querySelector('.mark').click(),
+          focusKitchen: () => document.querySelector('.room-label[data-room="main-kitchen"]')?.click(),
+          none: () => {},
+        }
+        let n = 0
+        let long = 0
+        let worst = 0
+        let last = performance.now()
+        const t0 = last
+        actions[act]()
+        const f = () => {
+          const now = performance.now()
+          const d = now - last
+          last = now
+          n++
+          if (d > 20) long++
+          if (d > worst) worst = d
+          if (now - t0 < 1600) requestAnimationFrame(f)
+          else resolve({ label, fps: Math.round(n / 1.6), over20ms: long, worstMs: +worst.toFixed(1) })
+        }
+        requestAnimationFrame(f)
+      }),
+    [label, act],
+  )
+
+await page.goto(url, { waitUntil: 'networkidle' })
+await sleep(1500)
+const renderer = await page.evaluate(() => {
+  const c = document.createElement('canvas')
+  const gl = c.getContext('webgl2')
+  const d = gl?.getExtension('WEBGL_debug_renderer_info')
+  return d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : 'none'
+})
+console.log('renderer:', renderer)
+
+await shot('m4-landing')
+
+// open Home
+await podClick('Home')
+await sleep(1700)
+await shot('m4-home')
+const labels = await page.locator('.room-label').evaluateAll((els) => els.filter((e) => parseFloat(e.style.opacity) > 0.5).length)
+console.log('visible room labels:', labels)
+
+// focus the kitchen from the model label
+await page.locator('.room-label[data-room="main-kitchen"]').click({ force: true })
+await sleep(1200)
+await shot('m4-kitchen')
+const side = await page.locator('.home-side .label').first().innerText()
+console.log('side panel shows:', side)
+
+// toggle the kitchen lights
+const before = await page.locator('.home-side .switch').getAttribute('aria-pressed')
+await page.locator('.home-side .switch').click()
+await sleep(700)
+const after = await page.locator('.home-side .switch').getAttribute('aria-pressed')
+console.log('lights toggle:', before, '→', after, '| answer strip:', await page.locator('.answer').innerText().catch(() => ''))
+await shot('m4-kitchen-toggled')
+
+// replay to 07:30
+await page.locator('.home-side .replay').evaluate((el) => {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+  setter.call(el, '7.5')
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+})
+await sleep(600)
+console.log('replay chip:', await page.locator('.chip.live').innerText().catch(() => 'none'))
+await shot('m4-replay-0730')
+await page.locator('.chip.live').click()
+await sleep(400)
+
+// back to the whole house, then photoreal placeholder
+await page.locator('.home-side .back').click()
+await sleep(1200)
+await page.locator('.seg button', { hasText: 'Photoreal' }).click()
+await sleep(900)
+await shot('m4-photoreal-placeholder')
+await page.locator('.seg button', { hasText: 'Schematic' }).click()
+await sleep(400)
+
+// alert pill → garage
+await page.locator('.mark').click()
+await sleep(1500)
+await page.locator('.pill.amber').click()
+await sleep(1700)
+console.log('garage focused:', await page.locator('.room-label.sel').innerText().catch(() => 'none'))
+await shot('m4-garage-alert')
+
+if (perf) {
+  await page.locator('.mark').click()
+  await sleep(1600)
+  const r = []
+  r.push(await fps('idle', 'none'))
+  r.push(await fps('open home', 'openHome'))
+  await sleep(300)
+  r.push(await fps('focus kitchen', 'focusKitchen'))
+  await sleep(300)
+  r.push(await fps('switch news', 'switchNews'))
+  await sleep(300)
+  r.push(await fps('home via mark', 'home'))
+  console.table(r)
+}
+
+console.log(errors.length ? `console errors:\n  ${errors.join('\n  ')}` : 'console errors: none')
+await browser.close()
