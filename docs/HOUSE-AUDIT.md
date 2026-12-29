@@ -29,32 +29,47 @@ living room's street-facing wall toward the back yard, z up from the main floor.
 
 ## Main floor plan (metres)
 
+Traced from the CubiCasa floor plans on the listing (`docs/plan/source/`, main sheet 41.7 px/m,
+lower sheet scaled to the same walls) on 2026-12-29; these tables are generated from
+`data/rooms.json` and give each room's bounding box. L-shaped rooms (kitchen, pantry, the two
+offices, the Jack-and-Jill bath, the primary bath, the entertainment room) are polygons in the data.
+
 | Room | x | y | Notes |
 |---|---|---|---|
-| Living room | 0 – 4.3 | 0 – 5.5 | gable room; open to dining past the fireplace |
-| Dining | 0 – 4.3 | 5.5 – 9.5 | open to living and kitchen; arch to hall |
-| Kitchen | 0 – 4.3 | 9.5 – 14.1 | arch to hall at its east wall |
-| Front porch | 4.3 – 10.6 | 0 – 2.4 | exterior, raised 1.1 m above the sidewalk |
-| Entrance hall | 4.3 – 5.9 | 2.4 – 14.1 | 1.6 m wide, straight, ends at the master bedroom door |
-| Office · SJ | 5.9 – 10.6 | 2.4 – 6.4 | front-right room |
-| Shared bath | 5.9 – 10.6 | 6.4 – 8.6 | hall door west, doors to both offices |
-| Office · James (staged bedroom) | 5.9 – 10.6 | 8.6 – 11.8 | |
-| Half bath | 5.9 – 8.4 | 11.8 – 13.1 | hall door west |
-| Laundry closet | 5.9 – 8.4 | 13.1 – 14.1 | barn door to the hall |
-| Master bedroom | 4.3 – 10.6 | 14.1 – 19.0 | vaulted; door on its south wall on the hall axis |
-| Master bath | 1.1 – 4.3 | 14.1 – 17.4 | barn door from the bedroom's west wall |
-| Walk-in closet | 2.9 – 4.3 | 17.4 – 19.0 | door from the bedroom |
-| Stair down | 0 – 1.1 | 14.1 – 18.0 | door from the kitchen's rear wall, descends north |
+| Living room | 0 – 4.6 | 0 – 5.2 | gable room; open to the dining room both sides of the freestanding chimney; wide front window, two west windows |
+| Front porch | 4.6 – 10.6 | -1.75 – 0.65 | exterior, in front of the right-hand block; swing by the front rail facing the house |
+| Entrance hall | 4.6 – 6.1 | 0.65 – 14.15 | 1.5 m foyer from the front door straight to the primary bedroom door; arches to living, dining, kitchen |
+| Office · SJ | 6.1 – 10.6 | 0.65 – 4.5 | front-right room; closet with bifold doors on its north wall; porch window |
+| Shared bath | 7.7 – 10.6 | 4 – 6.5 | Jack-and-Jill: passage from Office SJ at the west end, door from Office James by the vanity; tub along the east wall |
+| Toilet | 8.9 – 10.6 | 4 – 5 | toilet room off the Jack-and-Jill passage |
+| Half bath | 6.1 – 7.7 | 4.5 – 5.9 | powder room off the foyer |
+| Office · James | 6.1 – 10.6 | 5.9 – 9.7 | staged bedroom; closet with bifold doors in its south-west corner |
+| Dining room | 0 – 4.6 | 5.2 – 8.3 | open to living and kitchen; arch to the foyer |
+| Kitchen | 0 – 4.6 | 8.3 – 13.2 | 4.6 m column; counter runs on the west wall (sink under its window) and east wall (fridge right beside it, then the arch); island north-south; rear wall: corner pantry, range nook recessed under the stair flight, stair landing |
+| Pantry | 0 – 1.3 | 11.8 – 14.15 | walk-in in the north-west corner, dark door set across the corner |
+| Stair landing | 3.4 – 4.6 | 12.4 – 14.15 | entered from the kitchen; the flight leaves it westward |
+| Stair | 1.3 – 3.4 | 13.2 – 14.15 | eight treads descending west along the rear wall to the slab beside the yard door |
+| Laundry | 6.1 – 7.6 | 10 – 11.9 | barn door from the foyer; stacked washer and dryer |
+| Water closet | 7.6 – 8.6 | 10 – 11.9 | water closet off the primary bath, beside the laundry |
+| Master bath | 7.9 – 10.6 | 10 – 13.7 | entered end-on from the bedroom; vanity along the east wall under the window; shower across the south end; barn door to the closet |
+| Walk-in closet | 6.1 – 7.9 | 11.9 – 13.7 | walk-in off the bath |
+| Master bedroom | 4.05 – 10.6 | 14.15 – 17.75 | vaulted, spans the rear; foyer door and bath door on its south wall; windows on all three outer walls |
+
+The primary bedroom projects 3.6 m behind the kitchen column; the yard reaches the kitchen's
+rear wall west of it. The porch stands in front of the right-hand block, whose front wall is
+0.65 m behind the gable face.
 
 ## Lower level plan (z = -2.9)
 
 | Room | x | y | Notes |
 |---|---|---|---|
-| Entertainment room | 1.1 – 6.4 | 13.0 – 19.0 | stair lands in its south-west corner; rear door + window on the north wall |
-| Lower hall | 6.4 – 7.6 | 11.0 – 15.5 | beams and a cage lantern like upstairs; dark doors |
-| Lower bedroom | 7.6 – 10.6 | 11.0 – 14.0 | |
-| Lower bath | 7.6 – 10.6 | 14.0 – 15.5 | |
-| Kitchenette | 6.4 – 10.6 | 15.5 – 19.0 | L on the north and east walls |
+| Entertainment room | 0 – 8.2 | 9.65 – 14.15 | stair arrives at its north-west corner by the yard door; kitchenette door at the east end of the rear wall; bedroom door on the east wall; vestibule to the lower bath |
+| Lower bedroom | 6.4 – 10.6 | 9.65 – 13.6 | door from the entertainment room; door to the bath; closet along its north wall; two east windows |
+| Lower bath | 8.2 – 10.6 | 13.6 – 17.75 | under the primary bedroom; shower across the north end; doors from the bedroom and the vestibule |
+| Kitchenette | 4.4 – 8.2 | 14.15 – 17.75 | under the primary bedroom; double glass doors to the yard on its west wall; door to the entertainment room |
+
+The kitchenette and bath sit under the primary bedroom; the entertainment room and bedroom under
+the kitchen, foyer and laundry. There is no lower hall beyond the short vestibule.
 
 ## Room by room
 
@@ -63,11 +78,12 @@ living room's street-facing wall toward the back yard, z up from the main floor.
   The curved charcoal sofa sits against this wall under the window, walnut cube side tables at
   both ends, black ribbed lamps with white shades, a tall dracaena in the south-west corner.
 - West wall: one window near the north end with the cream boucle armchair in front of it.
-- North side: a short partition wall runs from the west wall to the fireplace carrying the black
-  three-drawer console with rattan baskets, white vases and the large white relief canvas in an
-  oak frame. The **double-sided fireplace** stands at the east end of that wall: grey textured
-  plaster, stepped base with a cast-iron insert on both faces, dark slate hearth tiles both sides,
-  shouldered stack to the ceiling. East of the fireplace the room is open to the dining room.
+- West wall, south of the window: the black three-drawer console with rattan baskets, white vases
+  and the large white relief canvas in an oak frame (093106, 093110, 093120).
+- North side: no wall. The **double-sided fireplace** is a freestanding grey textured-plaster
+  chimney on the living/dining line, stepped base with a cast-iron insert on both faces, dark slate
+  hearth tiles both sides, shouldered stack to the ceiling; the room is open to the dining room on
+  both sides of it (owner correction, 2026-12-29).
 - East wall (hall): the wide arched opening near the front door; the walnut-framed organic
   mirror hangs between it and the fireplace.
 - Centre: cream diamond-pattern rug, black two-tier coffee table, second cream armchair with the
@@ -110,10 +126,12 @@ living room's street-facing wall toward the back yard, z up from the main floor.
   black fan.
 
 ### Shared bath (121631 – 121708)
-- Marble-look large-format floor. Black vanity with white quartz top and two black-framed
-  mirrors under two chrome bar lights on the north wall; tall white linen cabinet beside it at
-  the west end. Toilet in a niche. Tub across the east end with black tile surround and a cream
-  curtain on a black rod. Doors: hall (west), Office SJ (south), Office James (north).
+- Jack-and-Jill between the two offices: standing in the Office SJ door you look straight through
+  the bath into the Office James door (121631, 121735); there is no hall door. Marble-look
+  large-format floor. Tall white linen cabinet in the north-west corner, the black vanity with
+  white quartz top, two black-framed mirrors and two chrome bar lights on the north wall east of
+  the walkthrough; the toilet in its own compartment on the south side (121708); the tub across
+  the east end with black tile surround and a cream curtain on a black rod (121650, 121700).
 
 ### Office · James, staged as a bedroom (121741 – 121822)
 - Bed with black curved headboard on the north wall, grey sheets, blush coverlet, rust leather
@@ -144,15 +162,21 @@ living room's street-facing wall toward the back yard, z up from the main floor.
 - Patterned blue-grey Persian-style rug, white bedding with camel throw.
 
 ### Master bath (122351 – 122509, clip 122635)
-- Black-and-white geometric tile floor. Walnut double vanity on turned legs with marble top,
-  brass knobs, two black-framed arched mirrors, three black cylinder sconces. Arched glass
-  shower at the far end with two black rain heads, white subway tile, black-and-white floor;
-  window beside it. Water closet with the toilet behind a door. Barn door from the bedroom.
-- Walk-in closet: white shelving and rods on both sides, chrome hooks.
+- Entered end-on through a hinged dark door at the east end of the bedroom (122351; in 122406 the
+  shower glass at the far end reflects the bed through that door). Black-and-white geometric tile
+  floor. Walnut double vanity on turned legs with marble top, brass knobs, two black-framed arched
+  mirrors, three black cylinder sconces along the left wall when entering, which is the east
+  exterior wall: the window beside the shower is on it (122357). The mirrors reflect the barn door
+  and a hinged door on the wall opposite: the walk-in closet and the water closet are off the
+  west side. Arched glass shower across the far end with two black rain heads, white subway tile.
+- Walk-in closet (122443 – 122456, 122506): white shelving and rods on both sides, chrome hooks
+  (122509).
 
 ### Stair (094646, 095638, 095641, clip 094748)
 - From the kitchen's rear-wall door: stained treads, white risers, oak handrail on black
-  brackets, cage lantern at the top; lands in the entertainment room.
+  brackets, cage lantern at the top. The flight ends on a landing at the slab with the glass
+  door (cellular shade) to the back yard straight ahead; the entertainment room is through the
+  opening on the left (clip 094748 t = 20 – 30).
 
 ### Entertainment room (095027 – 095147)
 - Tan leather sofa under the large landscape canvas on the east wall; two oak-framed cream
@@ -161,8 +185,9 @@ living room's street-facing wall toward the back yard, z up from the main floor.
   window with wood blinds and the dark rear door on the north wall; round mirror; soffit along
   the south side; black fan with light, cans.
 
-### Lower hall, bedroom and bath (clip 095323)
-- Hall with a stained beam and cage lantern, dark two-panel doors with white casing.
+### Lower bedroom and bath (clip 095323)
+- Dark two-panel doors with white casing; the bedroom opens off the entertainment room and the
+  bath sits between the bedroom and the kitchenette with a door to each (owner, 2026-12-29).
 
 ### Kitchenette (095431 – 095514, clip 094748 t=63 – 111)
 - White raised-panel cabinets, hex mosaic backsplash in white, taupe and grey, white marble

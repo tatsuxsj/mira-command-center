@@ -11,18 +11,16 @@ import { anchorSlot, bumpAnchors, setAnchor } from './anchors'
 import { Tween } from './tween'
 import { renderMainOnce } from './mainPass'
 import { CYL_ROT, PALETTE, floorColor, furnitureFor } from './furniture'
+import { ARCH_TOP, DOOR_COLOR, DOOR_TOP, EXTERIOR_DOOR_WIDTH, EXTRA_OPENINGS, FRONT_DOOR_COLOR, NICHES, STAIR, WELL, exteriorDoorOn, isExteriorEdge, openingsOn, windowsOn } from './walls'
+import type { Opening } from './walls'
 
 const easeLayout = cubicBezier(ease.layout)
 const UP = new THREE.Vector3(0, 0, 1)
 const WALL_H = 2.7 // open-top walls: tall enough for arches with headers, sconces and art
 const WALL_T = 0.14
-const DOOR_W = 0.95
 const DEFAULT_ELEV = 0.86
 const DRIFT_PAUSE_MS = 20000
 const mainB = houseBounds('main')
-/** the stair is the one room that spans both storeys: a well from the main floor to the basement slab */
-const STAIR = 'downstairs-stairwell'
-const WELL = -levels.lower.elevation
 /** how far the main floor lifts to show the lower level when a lower room is focused */
 const LIFT = 7.5
 /** ground height across the lot: the raised front lawn behind the street wall, falling to the walkout yard */
@@ -56,155 +54,31 @@ interface RoomNode {
 const CUT_SCALE = 0.1
 /** Camera yaw when a room is focused, chosen so the room's defining wall is the far wall. */
 const FOCUS_YAW: Record<string, number> = {
-  'living-room': -0.8, // from the front-right: console wall and fireplace far
-  'master-bathroom': 0.8, // from the rear-right: vanity, mirrors and sconces far
+  'living-room': -0.8, // from the front-right: west wall console and the chimney far
+  'master-bathroom': 2.4, // from the rear-left: the vanity wall and the shower far
   'office-sj': 0.8, // from the rear: the desk at the window far
 }
 const DEFAULT_FOCUS_YAW = -2.3
+/** the chimney's centre across the living room, open passage either side of it */
+export const CHIMNEY_X = 2.25
 const OUTWARD: Record<string, [number, number]> = { front: [0, -1], rear: [0, 1], left: [-1, 0], right: [1, 0] }
 
 function offsetOf(room: Room): [number, number, number] {
   return [0, 0, levels[room.floor].elevation]
 }
 
-/** Which edges of a room share a wall with an adjacent room, so a doorway can be cut there. */
-/** Pairs that are one open space: no wall on the shared edge. */
-const OPEN_PAIRS = new Set(['living-room|dining-room', 'dining-room|main-kitchen'])
-/** Pairs joined by an arch (2.0 m wide, 2.3 m to the crown) instead of a door. */
-const ARCH_PAIRS = new Set(['entrance-hallway|living-room', 'entrance-hallway|dining-room', 'entrance-hallway|main-kitchen'])
-const ARCH_W = 2.0
-const ARCH_TOP = 2.3
-const DOOR_TOP = 2.1
-const DOOR_COLOR = '#3b3f44' // the house's dark-grey interior doors, white-cased
-const FRONT_DOOR_COLOR = '#a8784a' // the oak craftsman front door with its glass top
-const pairKey = (a: string, b: string) => (ARCH_PAIRS.has(`${a}|${b}`) || ARCH_PAIRS.has(`${b}|${a}`) ? 'arch' : OPEN_PAIRS.has(`${a}|${b}`) || OPEN_PAIRS.has(`${b}|${a}`) ? 'open' : 'door') as OpeningKind
-/** Where an opening sits along its shared wall, in house metres on the shared axis, when not centred. */
-const OPENING_AT: Record<string, number> = {
-  // the kitchen arch is at the north end of the hall wall, beside the fridge
-  'entrance-hallway|main-kitchen': 13.0,
-  // the bedroom door of the shared bath is past the vanity, toward the tub
-  'office-james|shared-bathroom': 9.3,
-  // the kitchenette opens off the entertainment room's north end, clear of the sofa wall
-  'entertainment-room|downstairs-kitchen': 18.3,
-}
-const openingAt = (a: string, b: string): number | undefined => OPENING_AT[`${a}|${b}`] ?? OPENING_AT[`${b}|${a}`]
-type OpeningKind = 'door' | 'arch' | 'open' | 'window'
-interface Opening {
-  lo: number
-  hi: number
-  kind: OpeningKind
-  /** this room draws the door leaf (one leaf per shared doorway) */
-  owner?: boolean
-  leaf?: string
-  barn?: boolean
-  sill?: number
-  top?: number
-}
-
-/** Openings along one footprint edge, in the edge's own coordinate (metres from its start). */
-function openingsOn(room: Room, ax: number, ay: number, bx: number, by: number): Opening[] {
-  const horizontal = Math.abs(ay - by) < 1e-6
-  // u runs from (ax,ay) toward (bx,by); edges that run back toward the origin are mirrored
-  const startCoord = horizontal ? ax : ay
-  const reversed = horizontal ? bx < ax : by < ay
-  const toU = (v: number) => (reversed ? startCoord - v : v - startCoord)
-  const out: Opening[] = []
-  for (const id of room.adjacent) {
-    const other = roomById[id]
-    if (!other || other.floor === 'exterior') continue
-    const stairPair = room.id === STAIR || other.id === STAIR
-    if (other.floor !== room.floor && !stairPair) continue
-    const b = roomBounds(other)
-    let lo: number
-    let hi: number
-    if (horizontal) {
-      const y = room.origin[1] + ay
-      if (Math.abs(b.minY - y) > 0.05 && Math.abs(b.maxY - y) > 0.05) continue
-      lo = Math.max(Math.min(ax, bx) + room.origin[0], b.minX) - room.origin[0]
-      hi = Math.min(Math.max(ax, bx) + room.origin[0], b.maxX) - room.origin[0]
-    } else {
-      const x = room.origin[0] + ax
-      if (Math.abs(b.minX - x) > 0.05 && Math.abs(b.maxX - x) > 0.05) continue
-      lo = Math.max(Math.min(ay, by) + room.origin[1], b.minY) - room.origin[1]
-      hi = Math.min(Math.max(ay, by) + room.origin[1], b.maxY) - room.origin[1]
-    }
-    if (hi - lo < 0.6) continue
-    const kind = pairKey(room.id, other.id)
-    const owner = room.id < other.id
-    const barn = BARN_PAIRS.has(`${room.id}|${other.id}`) || BARN_PAIRS.has(`${other.id}|${room.id}`)
-    let span: [number, number]
-    if (kind === 'open') span = [lo, hi]
-    else {
-      const width = Math.min(kind === 'arch' ? ARCH_W : DOOR_W, hi - lo - 0.3)
-      const at = openingAt(room.id, other.id)
-      const wanted = at === undefined ? (lo + hi) / 2 : at - (horizontal ? room.origin[0] : room.origin[1])
-      const mid = Math.max(lo + 0.15 + width / 2, Math.min(hi - 0.15 - width / 2, wanted))
-      span = [mid - width / 2, mid + width / 2]
-    }
-    const u0 = toU(span[0])
-    const u1 = toU(span[1])
-    // the well's walls stand from the basement slab, so its main-floor doorway is a storey up
-    const sill = room.id === STAIR && other.floor === 'main' ? WELL : 0
-    out.push({ lo: Math.min(u0, u1), hi: Math.max(u0, u1), kind, owner, leaf: DOOR_COLOR, barn, sill, top: sill + DOOR_TOP })
-  }
-  return out
-}
-/** Doorways closed by a sliding barn door rather than a hinged leaf. */
-const BARN_PAIRS = new Set(['entrance-hallway|laundry', 'master-bathroom|master-bedroom'])
-/** The dark barn door on its black track, slid half-open beside its doorway. */
+/** The dark barn door on its black track, closed over its doorway. */
 function barnDoor(o: Opening): THREE.Group {
   const g = new THREE.Group()
   const w = o.hi - o.lo + 0.1
   const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, DOOR_TOP + 0.08), mat(DOOR_COLOR, 0.6))
-  slab.position.set(o.lo - 0.5 + w / 2, WALL_T / 2 + 0.05, (o.sill ?? 0) + (DOOR_TOP + 0.08) / 2)
+  slab.position.set((o.lo + o.hi) / 2, WALL_T / 2 + 0.05, (o.sill ?? 0) + (DOOR_TOP + 0.08) / 2)
   slab.castShadow = true
   g.add(slab)
   const track = new THREE.Mesh(new THREE.BoxGeometry(w * 2 - 0.2, 0.03, 0.04), mat('#111214', 0.5, 0.4))
-  track.position.set(o.lo - 0.5 + w, WALL_T / 2 + 0.06, (o.sill ?? 0) + DOOR_TOP + 0.2)
+  track.position.set((o.lo + o.hi) / 2 + w / 2 - 0.1, WALL_T / 2 + 0.06, (o.sill ?? 0) + DOOR_TOP + 0.2)
   g.add(track)
   return g
-}
-
-/** Windows, by room, as points on an exterior wall in house metres (the edge is found at build). */
-const WINDOWS: Record<string, { x: number; y: number; w?: number; sill?: number; top?: number }[]> = {
-  'living-room': [
-    { x: 1.4, y: 0 }, // front wall, over the sofa
-    { x: 0, y: 4.4 }, // west wall, over the armchair
-  ],
-  'dining-room': [{ x: 0, y: 7.5, w: 1.0 }],
-  'main-kitchen': [{ x: 1.0, y: 14.1, w: 0.9, sill: 1.1 }], // over the farmhouse sink, to the back yard
-  'office-sj': [
-    { x: 10.6, y: 4.4 },
-    { x: 8.3, y: 2.4 }, // onto the porch
-  ],
-  'office-james': [{ x: 10.6, y: 10.2 }],
-  'master-bedroom': [
-    { x: 5.3, y: 19.0, w: 1.0, sill: 0.8, top: 2.3 }, // over the bench
-    { x: 9.6, y: 19.0, w: 1.0, sill: 0.8, top: 2.3 }, // right of the bed
-    { x: 10.6, y: 17.6, w: 1.0, sill: 0.8, top: 2.3 },
-    { x: 10.6, y: 12.9, w: 1.0, sill: 0.8, top: 2.3 }, // the sitting alcove
-  ],
-  'master-bathroom': [{ x: 2.9, y: 19.0, w: 0.8, sill: 1.2 }], // beside the shower
-  'entertainment-room': [{ x: 4.6, y: 19.0, w: 1.0, sill: 1.0, top: 2.0 }], // wood blinds, beside the rear door
-  'downstairs-bedroom': [{ x: 10.6, y: 12.5, sill: 1.2, top: 2.0 }],
-}
-
-function windowsOn(room: Room, ax: number, ay: number, bx: number, by: number): Opening[] {
-  const list = WINDOWS[room.id]
-  if (!list) return []
-  const horizontal = Math.abs(ay - by) < 1e-6
-  const out: Opening[] = []
-  for (const win of list) {
-    const lx = win.x - room.origin[0]
-    const ly = win.y - room.origin[1]
-    const onLine = horizontal ? Math.abs(ly - ay) < 0.05 : Math.abs(lx - ax) < 0.05
-    const within = horizontal ? lx >= Math.min(ax, bx) + 0.3 && lx <= Math.max(ax, bx) - 0.3 : ly >= Math.min(ay, by) + 0.3 && ly <= Math.max(ay, by) - 0.3
-    if (!onLine || !within) continue
-    const u = horizontal ? Math.abs(lx - ax) : Math.abs(ly - ay)
-    const w = win.w ?? 0.9
-    out.push({ lo: u - w / 2, hi: u + w / 2, kind: 'window', sill: win.sill ?? 0.9, top: win.top ?? 2.1 })
-  }
-  return out
 }
 
 /** Wall piece around an opening: a slab with the arch, doorway or window cut out, extruded to wall thickness. */
@@ -245,7 +119,7 @@ function header(h: number, o: Opening, material: THREE.Material): THREE.Mesh {
   return m
 }
 
-/** A door leaf hinged at the opening's start, swung 70° into the room (interior is +y in the edge frame). */
+/** A door leaf hinged at the opening's start, closed in its opening (interior is +y in the edge frame). */
 function doorLeaf(o: Opening): THREE.Group {
   const g = new THREE.Group()
   const w = o.hi - o.lo - 0.06
@@ -259,43 +133,8 @@ function doorLeaf(o: Opening): THREE.Group {
     g.add(lite)
   }
   g.position.set(o.lo + 0.03, 0, o.sill ?? 0)
-  g.rotation.z = (70 * Math.PI) / 180
+  g.rotation.z = 0 // closed
   return g
-}
-
-/** An exterior door: a `*-door` sensor whose anchor sits on this edge. Returns its position along the edge and id. */
-function exteriorDoorOn(room: Room, ax: number, ay: number, bx: number, by: number): { at: number; id: string } | null {
-  const horizontal = Math.abs(ay - by) < 1e-6
-  for (const d of room.devices) {
-    if (!/door/.test(d.id) || d.kind !== 'sensor') continue
-    const [x, y] = d.anchor
-    if (horizontal ? Math.abs(y - ay) < 0.3 && x >= Math.min(ax, bx) && x <= Math.max(ax, bx) : Math.abs(x - ax) < 0.3 && y >= Math.min(ay, by) && y <= Math.max(ay, by)) {
-      return { at: horizontal ? x : y, id: d.id }
-    }
-  }
-  return null
-}
-
-function isExteriorEdge(room: Room, ax: number, ay: number, bx: number, by: number): boolean {
-  const horizontal = Math.abs(ay - by) < 1e-6
-  for (const other of rooms) {
-    if (other === room || other.floor !== room.floor || other.floor === 'exterior') continue
-    const b = roomBounds(other)
-    if (horizontal) {
-      const y = room.origin[1] + ay
-      if (Math.abs(b.minY - y) > 0.05 && Math.abs(b.maxY - y) > 0.05) continue
-      const lo = Math.max(Math.min(ax, bx) + room.origin[0], b.minX)
-      const hi = Math.min(Math.max(ax, bx) + room.origin[0], b.maxX)
-      if (hi - lo > 0.3) return false
-    } else {
-      const x = room.origin[0] + ax
-      if (Math.abs(b.minX - x) > 0.05 && Math.abs(b.maxX - x) > 0.05) continue
-      const lo = Math.max(Math.min(ay, by) + room.origin[1], b.minY)
-      const hi = Math.min(Math.max(ay, by) + room.origin[1], b.maxY)
-      if (hi - lo > 0.3) return false
-    }
-  }
-  return true
 }
 
 const matCache = new Map<string, THREE.MeshStandardMaterial>()
@@ -322,17 +161,6 @@ function piece(u0: number, u1: number, h: number, material: THREE.Material): THR
   m.receiveShadow = true
   return m
 }
-
-/** Arched recesses in a wall, by room: which footprint edge, position along it, width, depth outward. */
-const NICHES: Record<string, { edge: number; at: number; width: number; depth: number }> = {
-  // kitchen rear wall is edge 2 (from (w,d) back to (0,d)); the arched range nook fills its east end,
-  // recessed into the storage behind
-  'main-kitchen': { edge: 2, at: 4.3 - 3.25, width: 1.5, depth: 0.35 },
-}
-/** Openings that the room graph cannot derive: the stair's landing door into the basement room around it. */
-const EXTRA_OPENINGS: Record<string, { edge: number; at: number; width: number }[]> = {
-  [STAIR]: [{ edge: 2, at: 0.55, width: 0.85 }],
-}
 /** Rooms whose walls are not the house's warm white. */
 const WALL_COLOR: Record<string, string> = {
   'half-bath': '#2a3148', // navy wainscot under the dark floral paper
@@ -340,7 +168,8 @@ const WALL_COLOR: Record<string, string> = {
 /** Rooms with no floor at this level: the stairwell is a well with the treads descending inside it. */
 const WELL_DEPTH: Record<string, number> = { [STAIR]: WELL }
 /** Main-floor rooms over the crawlspace get a dark skirt below them down to the ground. */
-const SKIRT_ROOMS = new Set(['living-room', 'front-porch', 'entrance-hallway', 'office-sj', 'shared-bathroom', 'office-james', 'half-bath', 'laundry', 'dining-room', 'main-kitchen'])
+/** Where the daylight basement begins: main-floor rooms in front of it stand on the dark crawlspace skirt, rooms over it on the basement walls. */
+const LOWER_FRONT_Y = houseBounds('lower').minY
 
 function buildRoom(room: Room): RoomNode {
   const [dx, dy, z0] = offsetOf(room)
@@ -375,13 +204,28 @@ function buildRoom(room: Room): RoomNode {
   const well = WELL_DEPTH[room.id] ?? 0
   // what stands under the floor: a dark brick-and-batten skirt over the crawlspace at the front,
   // a block plinth under the basement rooms
-  if (SKIRT_ROOMS.has(room.id) || room.floor === 'lower') {
-    const depth = room.floor === 'lower' ? 0.9 : 2.2
-    const plinthGeo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
-    plinthGeo.translate(0, 0, -depth - slab + 0.01)
-    const plinth = new THREE.Mesh(plinthGeo, mat(room.floor === 'lower' ? '#2a2b2d' : '#242426', 0.95))
+  if (room.floor === 'lower') {
+    const plinthGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.9, bevelEnabled: false })
+    plinthGeo.translate(0, 0, -0.9 - slab + 0.01)
+    const plinth = new THREE.Mesh(plinthGeo, mat('#2a2b2d', 0.95))
     plinth.receiveShadow = true
     group.add(plinth)
+  } else if (room.floor === 'main' || room.id === 'front-porch') {
+    // only the stretch in front of the basement gets the skirt; the rest sits on the basement's walls
+    const top = Math.min(b.maxY, LOWER_FRONT_Y)
+    if (top - b.minY > 0.2) {
+      const sk = new THREE.Shape()
+      sk.moveTo(b.minX - room.origin[0], b.minY - room.origin[1])
+      sk.lineTo(b.maxX - room.origin[0], b.minY - room.origin[1])
+      sk.lineTo(b.maxX - room.origin[0], top - room.origin[1])
+      sk.lineTo(b.minX - room.origin[0], top - room.origin[1])
+      sk.closePath()
+      const plinthGeo = new THREE.ExtrudeGeometry(sk, { depth: 2.2, bevelEnabled: false })
+      plinthGeo.translate(0, 0, -2.2 - slab + 0.01)
+      const plinth = new THREE.Mesh(plinthGeo, mat('#242426', 0.95))
+      plinth.receiveShadow = true
+      group.add(plinth)
+    }
   }
 
   const lamps: { id: string; mat: THREE.MeshStandardMaterial }[] = []
@@ -410,11 +254,12 @@ function buildRoom(room: Room): RoomNode {
       group.add(edge)
       // footprints wind counter-clockwise, so the outside is to the right of the direction of travel
       edges.push({ g: edge, nx: (by - ay) / len, ny: -(bx - ax) / len })
-      const openings: Opening[] = exterior ? windowsOn(room, ax, ay, bx, by) : openingsOn(room, ax, ay, bx, by)
+      const openings: Opening[] = [...openingsOn(room, ax, ay, bx, by, i), ...windowsOn(room, ax, ay, bx, by)]
       const outer = exteriorDoorOn(room, ax, ay, bx, by)
       if (outer !== null) {
         const u = horizontal ? Math.abs(outer.at - ax) : Math.abs(outer.at - ay)
-        openings.push({ lo: u - 0.5, hi: u + 0.5, kind: 'door', owner: true, leaf: outer.id === 'front-door' ? FRONT_DOOR_COLOR : DOOR_COLOR })
+        const half = (EXTERIOR_DOOR_WIDTH[outer.id] ?? 1.0) / 2
+        openings.push({ lo: u - half, hi: u + half, kind: 'door', owner: true, leaf: outer.id === 'front-door' ? FRONT_DOOR_COLOR : DOOR_COLOR })
       }
       const niche = NICHES[room.id]
       if (niche && niche.edge === i) openings.push({ lo: niche.at - niche.width / 2, hi: niche.at + niche.width / 2, kind: 'arch' })
@@ -458,18 +303,11 @@ function buildRoom(room: Room): RoomNode {
         }
       }
     }
-    // the double-sided fireplace: a freestanding grey plaster chimney between living and dining,
-    // standing mostly on the living side, with a cast-iron insert each face and a slate hearth
+    // the double-sided fireplace: a freestanding grey plaster chimney on the living/dining line with
+    // open floor both sides of it (no partition), a cast-iron insert each face and a slate hearth
     if (room.id === 'living-room') {
-      // the partition from the west wall carries the console and the canvas; the chimney ends it,
-      // and the passage to the dining room is open between the chimney and the hall wall
       const fy = d
-      const fx = 2.55
-      const wallMat = mat('#efe9df', 0.9)
-      const part = new THREE.Mesh(new THREE.BoxGeometry(1.85, WALL_T, WALL_H), wallMat)
-      part.position.set(0.925, fy, WALL_H / 2)
-      part.castShadow = true
-      group.add(part)
+      const fx = CHIMNEY_X
       const plaster = mat('#54565a', 0.95)
       const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.85, 1.3), plaster)
       base.position.set(fx, fy, 0.65)
@@ -664,17 +502,17 @@ function buildLot(): THREE.Group {
   const stairZ = levels.lower.elevation
   for (let i = 0; i < 4; i++) {
     const tread = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.28, 0.05), mat('#c9a66b', 0.9))
-    tread.position.set(3.0, 19.3 + i * 0.28, stairZ - 0.03 - i * 0.17)
+    tread.position.set(0.8, 14.45 + i * 0.28, stairZ - 0.03 - i * 0.17)
     g.add(tread)
   }
   for (const sx of [-1, 1]) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.2, 0.05), mat('#c9a66b', 0.9))
-    rail.position.set(3.0 + sx * 0.6, 19.85, stairZ + 0.6)
+    rail.position.set(0.8 + sx * 0.6, 15.0, stairZ + 0.6)
     rail.rotation.x = 0.45
     g.add(rail)
     for (let i = 0; i < 4; i++) {
       const bal = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.75), mat('#1b1d22', 0.7))
-      bal.position.set(3.0 + sx * 0.6, 19.3 + i * 0.28, stairZ + 0.3 - i * 0.17)
+      bal.position.set(0.8 + sx * 0.6, 14.45 + i * 0.28, stairZ + 0.3 - i * 0.17)
       g.add(bal)
     }
   }

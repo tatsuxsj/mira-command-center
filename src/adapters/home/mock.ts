@@ -53,7 +53,7 @@ function occupancy(h: number): Set<string> {
 }
 
 /** Rooms with no daylight: lights follow occupancy at any hour. */
-const WINDOWLESS = new Set(['half-bath', 'laundry', 'linen-storage', 'shared-bathroom', 'downstairs-stairwell', 'downstairs-hallway', 'downstairs-bathroom'])
+const WINDOWLESS = new Set(['half-bath', 'laundry', 'shared-bathroom', 'shared-wc', 'downstairs-stairwell', 'stair-landing', 'master-closet', 'master-wc', 'pantry'])
 /** Lights that stay on from dusk until bedtime regardless of occupancy. */
 const DUSK_TO_BED = new Set(['hall-light', 'drive-light', 'yard-light', 'living-lamp', 'stair-light'])
 
@@ -79,7 +79,6 @@ const ROOM_OFFSET: Record<string, number> = {
   'office-sj': 0.2,
   'entrance-hallway': -0.5,
   laundry: -0.3,
-  'linen-storage': -0.6,
 }
 
 interface Override {

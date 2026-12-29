@@ -353,3 +353,59 @@ stair and fence following it; the front half stands on a dark skirt. Focusing a 
 lifts the main storey (`LIFT`) clear of it, drops its shadows and shows the basement labels; the
 back-door alert moved with the door to the entertainment room. Every preset in `furniture.ts` was
 rewritten wall by wall from the audit.
+
+## D-050 · Owner corrections from the photo folders, and a plan the owner can mark up
+2026-12-29. The 3D view is a poor review surface, so `tools/plan.mts` (`npm run plan`) now draws
+both floors top-down from the same rules the scene uses: the wall rules moved out of Dollhouse.tsx
+into `scene/walls.ts` (open pairs, arch pairs, barn pairs, opening positions, windows, niches,
+extra openings, exterior door widths) so the plan and the model cannot disagree. Rooms carry their
+id and size, walls their edge index, doors their swing. The plan showed rooms.json had drifted from
+HOUSE-AUDIT.md in the master suite; the owner then corrected the model room by room from the
+per-room photo folders in ~/Downloads/house-photos:
+- living, dining and kitchen are one open room: no partition beside the chimney, which stands free
+  on the living/dining line (x = 2.0) with the console on the west wall;
+- the kitchen has counter runs on both side walls (the farmhouse sink under the west wall's
+  window), the island runs north-south with its stools on the east side, and the rear wall reads
+  pantry, range nook, stair door from west to east: the walk-in pantry wraps the north-west corner
+  and its dark door (093424, 094447) is set across that corner, which needed the wall rules to
+  learn diagonal shared edges (`roomAcrossEdge` in walls.ts); the nook is centred between pantry
+  and stair with walnut counters both sides of the range, and the stair (094646, 095641) is
+  a straight flight down in a 1 m well at x 3.3 – 4.3 between the nook and the master bedroom
+  door, running to the rear wall where a landing at the slab holds the glass door to the yard
+  (the `back-door` sensor now lives on the stair) and opens west into the entertainment room;
+- the master suite is on the EAST side of the bedroom (a first pass put it west, where the owner
+  says there are only windows): the bedroom spans 4.3 – 10.6 with a wing north of the suite, the
+  bath (8.4 – 10.6 × 11.8 – 15.6) is entered end-on from the wing's south wall, vanity along the
+  east wall under the window, shower across the south end, the walk-in closet (6.9 – 8.4 ×
+  14.1 – 15.6) and the toilet compartment off its west side; the storage room is gone and the
+  yard reaches the kitchen wall west of the stair, which is what the sink window looks onto;
+- the shared bath is a Jack-and-Jill: both office doors on one line (x = 7.0), no hall door, toilet
+  compartment, tub across the east end;
+- the porch swing faces the house;
+- the lower level has no hall and the entertainment room has three ways in: the stair lands in
+  it, a door on its east wall leads to the kitchenette, and a door on its south wall (the desk
+  wall) leads to the bedroom (2.6 – 7.4 × 10.0 – 13.0); the bath (6.4 – 10.6 × 13.0 – 15.5) sits
+  between bedroom and kitchenette with a door to each, and the kitchenette has double doors to
+  the yard (`kitchenette-door` sensor, 1.6 m).
+Windows are now cut wherever a stretch of wall is really outside, not only on edges with no
+neighbour at all, so the kitchen's rear wall can hold the sink window beside the stair well.
+
+## D-051 · The plan is traced from the listing's CubiCasa floor plans
+2026-12-29. The owner found the two CubiCasa plans on the Georgia MLS listing (saved under
+docs/plan/source/). They replace every inferred dimension: rooms.json is now traced from them at
+41.7 px/m (main sheet), with finishes, furniture and lighting kept from the photo audit. What the
+plans settled that photos could not: the living/dining/kitchen column is 4.6 m wide; the foyer is
+1.5 m and runs straight from the front door (0.65 m behind the gable face) to the primary bedroom;
+the stair leaves a landing in the kitchen's north-east corner and descends WEST along the rear wall
+with the range nook recessed under the flight, arriving beside the yard door at the lower level's
+north-west corner; the pantry is the kitchen's north-west corner with its door across the corner;
+the primary suite (bath with the vanity on the east wall, water closet, walk-in closet) is south of
+the primary bedroom's east end, and the bedroom itself spans the rear 4.05 – 10.6 × 14.15 – 17.75;
+the Jack-and-Jill bath is entered from Office SJ through a passage at its west end with the toilet
+in its own room; both offices have bifold closets toward the powder room; the lower kitchenette and
+bath sit under the primary bedroom, the kitchenette's double doors face west, and the lower
+bedroom opens off the entertainment room's east wall with a vestibule to the bath. The wall rules
+gained `SOLID_EDGES` (edges kept solid whatever the graph says), `OPENING_AXIS` (pairs that share two
+walls but have one door) and a `stair-landing` room, and door widths now shrink only to the shared
+stretch minus 0.1 m so short shared walls still get a door.
+
