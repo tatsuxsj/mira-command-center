@@ -1,0 +1,309 @@
+{
+  "generated": "2026-12-29T02:50:49.765Z",
+  "widgets": [
+    {
+      "id": "mira",
+      "name": "Mira",
+      "order": 0,
+      "scenes": [
+        "idle"
+      ],
+      "intents": [
+        "\\b(mira|hey|hello|hi|thanks|who are you|what can you)\\b"
+      ],
+      "actions": {
+        "clear_thread": {
+          "description": "Clear the conversation",
+          "mutates": false,
+          "args": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false,
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        }
+      }
+    },
+    {
+      "id": "home",
+      "name": "Home",
+      "order": 1,
+      "scenes": [
+        "house.schematic",
+        "house.splat"
+      ],
+      "intents": [
+        "\\b(light|lamp|temp|thermostat|blind|room|garage|kitchen|bedroom|office|house|home|door|laundry|bath)\\b"
+      ],
+      "actions": {
+        "set_light": {
+          "description": "Turn all lights in a room on or off",
+          "mutates": true,
+          "args": {
+            "type": "object",
+            "properties": {
+              "room": {
+                "type": "string"
+              },
+              "on": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "room",
+              "on"
+            ],
+            "additionalProperties": false,
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        "set_climate": {
+          "description": "Set a room target temperature in °C",
+          "mutates": true,
+          "args": {
+            "type": "object",
+            "properties": {
+              "room": {
+                "type": "string"
+              },
+              "target": {
+                "type": "number",
+                "minimum": 10,
+                "maximum": 30
+              }
+            },
+            "required": [
+              "room",
+              "target"
+            ],
+            "additionalProperties": false,
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        "set_blinds": {
+          "description": "Open or close a room's blinds (0 closed … 1 open)",
+          "mutates": true,
+          "args": {
+            "type": "object",
+            "properties": {
+              "room": {
+                "type": "string"
+              },
+              "position": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "room",
+              "position"
+            ],
+            "additionalProperties": false,
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        "close_garage": {
+          "description": "Close the garage door",
+          "mutates": true,
+          "args": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false,
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        "show_room": {
+          "description": "Fly the camera to a room",
+          "mutates": false,
+          "args": {
+            "type": "object",
+            "properties": {
+              "room": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "room"
+            ],
+            "additionalProperties": false,
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        "show_mode": {
+          "description": "Switch between schematic and photoreal",
+          "mutates": false,
+          "args": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "schematic",
+                  "photoreal"
+                ]
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false,
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        }
+      }
+    },
+    {
+      "id": "calendar",
+      "name": "Calendar",
+      "order": 2,
+      "scenes": [
+        "idle"
+      ],
+      "intents": [
+        "\\b(calendar|meeting|event|schedule|today|tomorrow|when is|appointment|leave by)\\b"
+      ],
+      "actions": {
+        "next_event": {
+          "description": "Say the next calendar event",
+          "mutates": false,
+          "args": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false,
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        }
+      }
+    },
+    {
+      "id": "energy",
+      "name": "Energy",
+      "order": 3,
+      "scenes": [
+        "chart.3d"
+      ],
+      "intents": [
+        "\\b(energy|power|kwh|kw|solar|electric|usage|consumption|bill)\\b"
+      ],
+      "actions": {
+        "usage_today": {
+          "description": "Report energy used today in kWh",
+          "mutates": false,
+          "args": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false,
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        }
+      }
+    },
+    {
+      "id": "news",
+      "name": "News",
+      "order": 4,
+      "scenes": [
+        "idle"
+      ],
+      "intents": [
+        "\\b(news|headline|happening|weather|forecast|snow|rain)\\b"
+      ],
+      "actions": {
+        "headlines": {
+          "description": "Read the top headlines",
+          "mutates": false,
+          "args": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5,
+                "default": 3
+              }
+            },
+            "additionalProperties": false,
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        }
+      }
+    },
+    {
+      "id": "vehicle",
+      "name": "Vehicle",
+      "order": 5,
+      "scenes": [
+        "vehicle"
+      ],
+      "intents": [
+        "\\b(car|vehicle|ev|battery|charge|charging|range|ioniq|drive)\\b"
+      ],
+      "actions": {
+        "charge_status": {
+          "description": "Report battery level, range and charging state",
+          "mutates": false,
+          "args": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false,
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        }
+      }
+    },
+    {
+      "id": "projects",
+      "name": "Projects",
+      "order": 6,
+      "scenes": [
+        "idle"
+      ],
+      "intents": [
+        "\\b(project|task|todo|backlog|blocked|working on)\\b"
+      ],
+      "actions": {
+        "list_projects": {
+          "description": "List active projects",
+          "mutates": false,
+          "args": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false,
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        }
+      }
+    },
+    {
+      "id": "media",
+      "name": "Media",
+      "order": 7,
+      "scenes": [
+        "idle"
+      ],
+      "intents": [
+        "\\b(play|music|album|podcast|film|movie|watch|listen|media)\\b"
+      ],
+      "actions": {
+        "play": {
+          "description": "Play a queued item by title",
+          "mutates": false,
+          "args": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false,
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        }
+      }
+    }
+  ]
+}

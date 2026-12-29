@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { z } from 'zod'
 import { defineWidget } from '../contract'
+import { startNews } from '@/adapters/news'
 
 type Stat = { count: number; fresh: number }
 
@@ -28,11 +29,24 @@ export default defineWidget<Stat>({
   },
   Panel: lazy(() => import('./NewsPanel')),
   scenes: ['idle'],
+  init: () => startNews(),
   actions: {
     headlines: {
       description: 'Read the top headlines',
       args: z.object({ count: z.number().int().min(1).max(5).default(3) }),
       run: async () => ({ ok: true, summary: 'Headlines read' }),
+    },
+    refresh: {
+      description: 'Refresh the news feeds now',
+      args: z.object({}),
+      run: async () => {
+        const res = await fetch('/api/news?refresh=1')
+        if (!res.ok) return { ok: false, error: `server ${res.status}` }
+        const data = (await res.json()) as { items: { id: string; title: string; source: string; at: number; url: string }[]; errors: string[] }
+        const { useStore } = await import('@/store')
+        useStore.getState().patch('news', { items: data.items, source: 'rss', errors: data.errors })
+        return { ok: true, summary: `${data.items.length} items` }
+      },
     },
   },
   intents: [/\b(news|headline|happening|weather|forecast|snow|rain)\b/i],

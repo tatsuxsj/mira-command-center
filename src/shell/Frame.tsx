@@ -6,6 +6,7 @@ import { MIN_H, MIN_W } from '@/lib/layout'
 import { SceneCanvas } from '@/scene/SceneCanvas'
 import { widgets } from '@/widgets/registry'
 import { contextFor } from '@/assistant/context'
+import { watchServer } from '@/assistant/router'
 import { HudBar } from './HudBar'
 import { MiraMark } from './MiraMark'
 import { AnswerStrip } from './AnswerStrip'
@@ -26,6 +27,7 @@ export function Frame() {
     installMotionTokens()
     const stop = installMock()
     const stops = widgets.map((w) => w.init?.(contextFor(w.id))).filter((f): f is () => void => typeof f === 'function')
+    stops.push(watchServer())
     const onResize = () => useStore.getState().setViewport(window.innerWidth, window.innerHeight)
     window.addEventListener('resize', onResize)
     const onKey = (e: KeyboardEvent) => {

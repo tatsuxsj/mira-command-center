@@ -46,6 +46,7 @@ export default defineWidget<Stat>({
     Visual: IsoHouseMini,
   },
   Panel: lazy(() => import('./HomePanel')),
+  layout: 'scene',
   scenes: ['house.schematic', 'house.splat'],
   /** Subscribe the adapter once at shell mount; the store's home slice is a mirror of the adapter. */
   init: () =>

@@ -12,7 +12,13 @@ export interface ChatMessage {
   text: string
   at: number
   cards?: ChatCard[]
+  /** still receiving deltas from the server */
+  streaming?: boolean
+  /** 'model' when the server answered, 'local' when the regex router did */
+  via?: 'model' | 'local'
 }
+
+export type ServerStatus = 'unknown' | 'ready' | 'nokey' | 'offline'
 
 export interface HelmState {
   layout: Layout
@@ -24,14 +30,16 @@ export interface HelmState {
     speaking: string | null
     listening: boolean
     thread: ChatMessage[]
+    server: ServerStatus
+    model: string | null
   }
   clock: { now: number }
   weather: { tempC: number; condition: 'rain' | 'cloud' | 'clear'; rainMm: number }
   home: { rooms: RoomLive[]; alerts: HomeAlert[]; outdoorC: number; adapter: string }
   calendar: { events: { id: string; title: string; start: number; end: number; where?: string }[] }
   energy: { kw: number; todayKwh: number; solarKw: number; history: number[] }
-  news: { items: { id: string; title: string; source: string; at: number; url: string }[] }
-  vehicle: { name: string; soc: number; rangeKm: number; charging: boolean; pluggedIn: boolean }
+  news: { items: { id: string; title: string; source: string; at: number; url: string }[]; source: 'mock' | 'rss'; errors: string[] }
+  vehicle: { name: string; soc: number; rangeKm: number; charging: boolean; pluggedIn: boolean; targetSoc: number; readyAt: number | null; cabinPreheat: string | null; tyres: 'nominal' | 'check'; adapter: string }
   projects: { items: { id: string; name: string; status: 'active' | 'blocked' | 'done'; next: string }[] }
   media: { items: { id: string; title: string; kind: 'album' | 'podcast' | 'film'; progress: number }[]; nowPlaying: string | null }
   /** photoreal splat loading state, written by the HouseSplat scene */
@@ -45,7 +53,8 @@ export interface HelmState {
   setTimeline: (t: number) => void
   speak: (text: string | null) => void
   setListening: (on: boolean) => void
-  pushMessage: (m: Omit<ChatMessage, 'id' | 'at'>) => void
+  pushMessage: (m: Omit<ChatMessage, 'id' | 'at'>) => string
+  updateMessage: (id: string, patch: Partial<ChatMessage> | ((m: ChatMessage) => Partial<ChatMessage>)) => void
   patch: <K extends keyof HelmState>(key: K, value: Partial<HelmState[K]>) => void
 }
 
@@ -71,16 +80,16 @@ export const useStore = create<HelmState>()(
   subscribeWithSelector((set) => ({
     layout: { mode: 'landing' },
     layoutAt: 0,
-    viewport: { w: window.innerWidth, h: window.innerHeight },
+    viewport: typeof window !== 'undefined' ? { w: window.innerWidth, h: window.innerHeight } : { w: 1440, h: 900 },
     scene: { type: 'idle', props: {}, target: null, timeline: NaN, dim: 1 },
-    assistant: { speaking: null, listening: false, thread: [] },
+    assistant: { speaking: null, listening: false, thread: [], server: 'unknown', model: null },
     clock: { now: Date.now() },
     weather: { tempC: 4, condition: 'rain', rainMm: 2.4 },
     home: { rooms: [], alerts: [], outdoorC: NaN, adapter: 'none' },
     calendar: { events: [] },
     energy: { kw: 0, todayKwh: 0, solarKw: 0, history: [] },
-    news: { items: [] },
-    vehicle: { name: 'Ioniq 5', soc: 0.62, rangeKm: 274, charging: false, pluggedIn: true },
+    news: { items: [], source: 'mock', errors: [] },
+    vehicle: { name: 'Ioniq 5', soc: 0.62, rangeKm: 274, charging: false, pluggedIn: true, targetSoc: 0.8, readyAt: null, cabinPreheat: null, tyres: 'nominal', adapter: 'none' },
     projects: { items: [] },
     media: { items: [], nowPlaying: null },
     splat: { status: 'idle', file: null, count: 0, lastPick: null },
@@ -103,9 +112,17 @@ export const useStore = create<HelmState>()(
     setTimeline: (t) => set((s) => ({ scene: { ...s.scene, timeline: t } })),
     speak: (text) => set((s) => ({ assistant: { ...s.assistant, speaking: text } })),
     setListening: (on) => set((s) => ({ assistant: { ...s.assistant, listening: on } })),
-    pushMessage: (m) =>
+    pushMessage: (m) => {
+      const id = uid()
+      set((s) => ({ assistant: { ...s.assistant, thread: [...s.assistant.thread, { ...m, id, at: Date.now() }] } }))
+      return id
+    },
+    updateMessage: (id, patch) =>
       set((s) => ({
-        assistant: { ...s.assistant, thread: [...s.assistant.thread, { ...m, id: uid(), at: Date.now() }] },
+        assistant: {
+          ...s.assistant,
+          thread: s.assistant.thread.map((m) => (m.id === id ? { ...m, ...(typeof patch === 'function' ? patch(m) : patch) } : m)),
+        },
       })),
     patch: (key, value) => set((s) => ({ [key]: { ...(s[key] as object), ...value } }) as Partial<HelmState>),
   })),

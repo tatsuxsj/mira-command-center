@@ -4,11 +4,12 @@ Desktop web command centre with an always-present assistant, Mira. One shell, on
 canvas, widgets as plug-ins, a small Node server that holds the Anthropic key and the
 Home Assistant socket.
 
-Status: milestone 5. Shell, Home Manager schematic, and Photoreal mode: Spark splat
-renderer in a scissored perspective pass, hotspots from device anchors, pipeline tools for
-frames → COLMAP (pycolmap) → ground-plane alignment → stand-in splat. Two exterior
-reconstructions (backyard lawn, front ground) load as sparse stand-ins; the facades did not
-register and are on the reshoot list. Training handoff and results in docs/PIPELINE.md. Sections marked *planned* describe what later milestones build. Run with
+Status: milestone 6, v1 feature-complete on this machine. Shell, Home Manager (schematic and
+photoreal), the Node server with Mira's streamed answers and validated tool calls, real RSS
+news, a vehicle adapter boundary with a stub, calendar/energy/projects/media on mock data.
+Not yet exercised: the live Claude path (no credentials on the build machine), the Home
+Assistant adapter against a real instance, a trained splat. docs/PIPELINE.md has the splat
+handoff. Sections marked *planned* describe what later milestones build. Run with
 `npm run dev` on port 5180; `node tools/verify.mjs --perf` drives the flows in Playwright's
 Chromium and writes screenshots to `docs/screens/`.
 
@@ -37,13 +38,18 @@ helm/
                            Tether · PanelHost · Greeting · PanelChrome · shell.css
     scene/                 SceneCanvas (one Canvas, dim plane) · IdleScene · Mira3D · HouseSchematic · HouseSplat ·
                            anchors (canvas→DOM bridge) · shaders · tween · coords
-    assistant/             router.ts (intents + local answers) · context.ts (WidgetContext, speak) · tts.ts
+    assistant/             router.ts (intents, server-first ask, local fallback) · client.ts (SSE) · dispatch.ts (tool calls) ·
+                           snapshot.ts (state the model sees) · context.ts (WidgetContext, speak) · tts.ts
+    adapters/news/         startNews: /api/news every ten minutes, mock fallback when the server is down
+    adapters/vehicle/      VehicleAdapter interface · StubVehicleAdapter (L2 charging simulation)
     widgets/
       contract.ts · registry.ts
       mira/ home/ calendar/ energy/ news/ vehicle/ projects/ media/   index.tsx + *Panel.tsx each
     adapters/home/         types.ts · rooms.ts (typed graph + geometry helpers) · mock.ts · homeAssistant.ts · index.ts
     adapters/              *(planned)* vehicle (stub) · news (rss)
-  server/                  *(planned, milestone 6)* Fastify: /api/ask SSE, /api/tts, /api/ha proxy
+  server/                  index.ts (node:http, /api/health /api/ask /api/news) · ask.ts (Anthropic stream) ·
+                           registry.ts (tools from data/registry.json, validation) · news.ts (rss-parser, 10 min cache)
+  data/registry.json       exported by `npm run registry` from src/widgets/registry.ts; the server's view of the widgets
   tools/                   verify.mjs (Playwright flow + frame sampling) · extract_frames.py · colmap_pipeline.sh ·
                            align_room.py · points_to_splat.py · requirements.txt
   public/splats/           gitignored. aligned PLY/SPZ per room, served as /splats/<file>
@@ -129,14 +135,20 @@ ask bar ──▶ intent router ──match──▶ openWidget(id, focus)
              ▼ speak(text) → answer strip + TTS stream
 ```
 
-The server builds Claude's tool list from `registry.json`, a build artefact exported from
-`src/widgets/registry.ts` so client and server validate against the same shape. Tool calls
-stream to the client as SSE events. The client dispatcher re-validates with the live
-registry and performs the call. `speak` text goes to the answer strip immediately and to
-TTS; audio plays as it streams.
+**Built.** `npm run registry` exports `data/registry.json` (ids, scenes, intents, action JSON
+schemas via zod-to-json-schema). The server builds five tools from it (`open_widget`,
+`focus_scene_target`, `render_scene`, `run_action`, `set_timeline`; speech is the reply text
+itself) and validates every call before forwarding it; the client dispatcher re-validates
+against the live zod schemas and performs it, attaching a card to the thread. One pass per
+ask: the model gets a compact state snapshot in the system prompt (rooms, alerts, calendar,
+energy, vehicle, headlines, projects, media) so it answers without a tool round-trip; text
+deltas stream into the answer strip and the chat, TTS reads the final text.
 
-Model: `claude-sonnet-5-5` for routing and tool calls, latency matters more than depth.
-System prompt carries the room list, current scene, active widget and the last eight turns.
+Model: `claude-opus-5-5` at `effort: low` (D-033), `max_tokens` 600 because the answer is
+spoken, persona block cached with `cache_control`, last ten turns sent. Refusals surface as
+an error event and fall back to the local answer. Without credentials the server reports
+`nokey` on `/api/health`, the landing status line says so, and the regex router answers
+alone.
 
 ### Voice *(interfaces now, implementations later)*
 
@@ -145,8 +157,8 @@ interface TTS   { speak(text: string): AsyncIterable<AudioChunk>; stop(): void }
 interface STT   { start(): void; stop(): Promise<string> }   // hold-to-talk
 ```
 
-Milestone 3 ships `WebSpeechTTS` (browser `speechSynthesis`, picks a female en voice) and a
-`NullSTT`. Audition of warmer streaming voices is a later task, see DECISIONS.md D-011.
+`WebSpeechTTS` (browser `speechSynthesis`, picks a female en voice) and a `NullSTT` ship.
+Audition of warmer streaming voices is a later task, see DECISIONS.md D-011.
 
 ## Home Manager data
 

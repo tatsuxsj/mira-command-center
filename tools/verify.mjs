@@ -141,6 +141,28 @@ if (hotspots > 0) {
 await page.locator('.seg button', { hasText: 'Schematic' }).click()
 await sleep(400)
 
+// news from the server, vehicle from its adapter, Mira's status line
+await page.locator('.mark').click()
+await sleep(1500)
+await podClick('News')
+await sleep(1500)
+console.log('news:', await page.locator('.ph-sub').first().innerText())
+await shot('m6-news')
+await podClick('Vehicle')
+await sleep(1200)
+console.log('vehicle:', await page.locator('.ph-sub').first().innerText())
+await podClick('Mira')
+await sleep(1200)
+console.log('mira:', await page.locator('.ph-sub').first().innerText())
+await page.locator('.askbar input').fill('How charged is the car?')
+await page.keyboard.press('Enter')
+await sleep(2500)
+const lastMsg = await page.locator('.msg.mira').last().innerText().catch(() => '')
+console.log('ask → vehicle:', await page.locator('.crumb').innerText(), '|', lastMsg.replace(/\n/g, ' ').slice(0, 120))
+await podClick('Mira')
+await sleep(800)
+await shot('m6-mira-thread')
+
 // alert pill → garage
 await page.locator('.mark').click()
 await sleep(1500)

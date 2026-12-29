@@ -5,6 +5,12 @@ import { tts } from './tts'
 
 let speakTimer = 0
 
+/** Put text in the answer strip without reading it (used while a reply streams in). */
+export function showAnswer(text: string): void {
+  useStore.getState().speak(text)
+  window.clearTimeout(speakTimer)
+}
+
 /** Mira says something: answer strip in gold, read aloud, cleared when speech ends. */
 export function speak(text: string): void {
   const st = useStore.getState()

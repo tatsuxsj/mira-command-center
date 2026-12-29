@@ -188,3 +188,33 @@ walls and floor compete.
 2026-12-28. Framing the union of far-apart partial scans shrinks all of them to specks.
 Default framing is the largest loaded splat; focusing a room with a splat frames that
 splat's trimmed bounds; a room without one falls back to its footprint.
+
+## D-033 · Mira answers with `claude-opus-5-5` at low effort (supersedes the model in D-009)
+2026-12-28. D-009 named Sonnet for latency. The Opus 5.5 line is the current default and
+its `low` effort setting is the latency lever: fewer, more consolidated tool calls and
+terse replies, which is what a spoken assistant wants. `HELM_MODEL` overrides it. Thinking
+cannot be disabled on this model; effort is the only control, so it is set explicitly.
+
+## D-034 · One model pass per ask; state goes in, tool calls come out
+2026-12-28. The model never waits on tool results. A compact snapshot of everything it may
+be asked about rides in the system prompt, so it can say "the garage has been open twelve
+minutes" and call `open_widget` in the same turn. Mutating actions run client-side through
+the widget's zod-validated `run`, and their summaries appear as cards. A tool-result
+round-trip would double latency for answers that are a sentence long.
+
+## D-035 · The server is optional at runtime
+2026-12-28. Intent routing and the templated answers live in the client (D-016), so the
+shell is fully usable with the server down or without credentials. `/api/health` reports
+`ready` / `nokey` / `offline` and the landing status line and Mira panel say which brain is
+answering. Nothing in the shell hard-depends on the model.
+
+## D-036 · chart.3d and vehicle scenes deferred past v1
+2026-12-28. The scene types stay in the contract and the registry permissions, but Energy
+and Vehicle ship as glass panels with 2D charts and stats. Building two more world scenes
+would have displaced the server work; neither carries state the house needs. The widget
+`layout` flag (`glass` | `scene`) makes the switch a one-line change when a scene exists.
+
+## D-037 · News is real, calendar stays mocked in v1
+2026-12-28. RSS through the server with a ten-minute cache costs nothing and needs no
+account. A calendar source (Google / CalDAV) needs OAuth or an app password and a decision
+about which calendars; it is the first adapter to add after v1.

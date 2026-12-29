@@ -4,7 +4,7 @@ import type { HomeAdapter } from './types'
 
 /** VITE_HOME_ADAPTER=ha with VITE_HA_URL and VITE_HA_TOKEN selects Home Assistant; anything else is the mock. */
 function pick(): HomeAdapter {
-  const env = import.meta.env as Record<string, string | undefined>
+  const env = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {}) as Record<string, string | undefined>
   if (env.VITE_HOME_ADAPTER === 'ha' && env.VITE_HA_URL && env.VITE_HA_TOKEN) {
     return new HomeAssistantAdapter(env.VITE_HA_URL, env.VITE_HA_TOKEN)
   }

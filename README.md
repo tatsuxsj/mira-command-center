@@ -11,7 +11,11 @@ Gaussian-splat photoreal mode of the house.
 
 ```bash
 npm install
-npm run dev     # http://localhost:5180
+cp .env.example .env      # add ANTHROPIC_API_KEY for Mira's answers; everything else has defaults
+npm run dev               # web http://localhost:5180 (opens in your browser) + api http://localhost:5181
+npm run verify            # Playwright flow, screenshots to docs/screens, frame timing with --perf
 ```
 
-Desktop only, 1280 × 760 minimum. Node 20.19+.
+Without Anthropic credentials the app still runs: intents route to widgets and Mira answers
+from local templates, labelled "local" in the thread. Photoreal mode needs splats in
+`public/splats/` (see docs/PIPELINE.md). Desktop only, 1280 × 760 minimum. Node 20.19+.

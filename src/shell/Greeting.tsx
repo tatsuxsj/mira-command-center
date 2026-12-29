@@ -15,9 +15,12 @@ export function Greeting() {
   const { w, h } = useStore((s) => s.viewport)
   const now = useStore((s) => s.clock.now)
   const alert = useStore((s) => s.home.alerts[0] ?? null)
+  const server = useStore((s) => s.assistant.server)
+  const model = useStore((s) => s.assistant.model)
   const m = miraCenter(w, h)
   const top = greetingTop(w, h)
-  const status = alert ? `one alert · ${alert.text.toLowerCase()}` : 'listening · idle'
+  const brain = server === 'ready' ? (model ?? 'model') : server === 'nokey' ? 'local · no api key' : server === 'offline' ? 'local · server offline' : 'local'
+  const status = `${alert ? `one alert · ${alert.text.toLowerCase()}` : 'listening · idle'} · ${brain}`
 
   return (
     <AnimatePresence>

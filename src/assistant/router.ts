@@ -1,15 +1,19 @@
 /**
- * Ask routing for milestone 3: regex intents from the registry, local answers from the
- * store. The Claude server replaces localAnswer() in milestone 6; routing stays.
+ * Ask routing. Regex intents from the registry open the right widget at once (D-016). The
+ * answer then comes from the server (Claude, streamed, with validated tool calls) when it is
+ * reachable and has credentials, else from the templated local answers below.
  */
 import { useStore, type HelmState } from '@/store'
 import type { WidgetId } from '@/widgets/contract'
 import { widgets } from '@/widgets/registry'
-import { speak } from './context'
+import { ask, health } from './client'
+import { dispatch } from './dispatch'
+import { showAnswer, speak } from './context'
+import { snapshot } from './snapshot'
 
 const t = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
-function localAnswer(id: WidgetId, q: string, s: HelmState): string {
+export function localAnswer(id: WidgetId, q: string, s: HelmState): string {
   switch (id) {
     case 'home': {
       const lit = s.home.rooms.filter((r) => r.lightsOn)
@@ -45,21 +49,92 @@ function localAnswer(id: WidgetId, q: string, s: HelmState): string {
   }
 }
 
-export function routeAsk(raw: string): void {
+/** Probe the server once at boot and every minute; the UI shows which brain is answering. */
+export function watchServer(): () => void {
+  const probe = async () => {
+    const h = await health()
+    const st = useStore.getState()
+    st.patch('assistant', { server: !h ? 'offline' : h.anthropic ? 'ready' : 'nokey', model: h?.model ?? null })
+  }
+  void probe()
+  const timer = window.setInterval(probe, 60_000)
+  return () => window.clearInterval(timer)
+}
+
+let inflight: AbortController | null = null
+
+export async function routeAsk(raw: string): Promise<void> {
   const q = raw.trim()
   if (!q) return
   const st = useStore.getState()
   st.pushMessage({ role: 'user', text: q })
 
+  // 1. intent routing opens the widget immediately, whichever brain answers
   const match = widgets.find((w) => w.intents?.some((re) => re.test(q))) ?? widgets.find((w) => w.id === 'mira')!
   const focus = match.id === 'home' && /garage|door/i.test(q) ? 'garage' : undefined
   st.openWidget(match.id, focus)
+  if (focus) st.focusScene(focus)
 
+  // 2. the model, when the server can reach it
+  if (st.assistant.server === 'ready') {
+    inflight?.abort()
+    inflight = new AbortController()
+    const id = st.pushMessage({ role: 'mira', text: '', streaming: true, via: 'model' })
+    const history = useStore
+      .getState()
+      .assistant.thread.filter((m) => m.id !== id && m.text)
+      .slice(-10)
+      .map((m) => ({ role: m.role, text: m.text }))
+    let text = ''
+    let failed: string | null = null
+    try {
+      for await (const ev of ask(history, snapshot(useStore.getState()), inflight.signal)) {
+        switch (ev.type) {
+          case 'text':
+            text += ev.delta
+            useStore.getState().updateMessage(id, { text })
+            showAnswer(text)
+            break
+          case 'tool': {
+            const r = await dispatch(ev.name, ev.input)
+            useStore.getState().updateMessage(id, (m) => ({
+              cards: [...(m.cards ?? []), { id: `${id}-${ev.name}-${(m.cards?.length ?? 0) + 1}`, title: ev.name.replace(/_/g, ' '), body: r.summary }],
+            }))
+            break
+          }
+          case 'tool_error':
+            console.warn('[helm] model tool call rejected', ev.name, ev.error)
+            break
+          case 'error':
+            failed = ev.message
+            break
+          case 'done':
+            break
+        }
+      }
+    } catch (e) {
+      failed = e instanceof Error ? e.message : String(e)
+    }
+    if (!failed && text.trim()) {
+      useStore.getState().updateMessage(id, { streaming: false, text })
+      speak(text.trim())
+      return
+    }
+    // fall through to the local answer; keep the failure visible in the thread
+    useStore.getState().updateMessage(id, { streaming: false, via: 'local', text: '', cards: failed ? [{ id: `${id}-err`, title: 'server', body: failed }] : undefined })
+  }
+
+  // 3. local templated answer
   const answer = localAnswer(match.id, q, useStore.getState())
-  st.pushMessage({
-    role: 'mira',
-    text: answer,
-    cards: match.id === 'mira' ? undefined : [{ id: `${match.id}-${Date.now()}`, title: match.name, body: match.pod.formatStat(match.pod.selectStat(useStore.getState())), widget: match.id }],
-  })
+  const live = useStore.getState()
+  const last = live.assistant.thread[live.assistant.thread.length - 1]
+  if (last && last.role === 'mira' && !last.text) live.updateMessage(last.id, { text: answer, via: 'local' })
+  else
+    live.pushMessage({
+      role: 'mira',
+      text: answer,
+      via: 'local',
+      cards: match.id === 'mira' ? undefined : [{ id: `${match.id}-${Date.now()}`, title: match.name, body: match.pod.formatStat(match.pod.selectStat(live)), widget: match.id }],
+    })
   speak(answer)
 }

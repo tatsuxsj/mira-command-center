@@ -23,7 +23,10 @@ export function installMock(): () => void {
     solarKw: 0.0,
     history: Array.from({ length: 48 }, (_, i) => 0.6 + Math.abs(Math.sin(i / 5.3)) * 2.2 + (i > 34 && i < 40 ? 1.6 : 0)),
   })
+  // fallback only: replaced by the server's RSS merge when it answers
   s.patch('news', {
+    source: 'mock',
+    errors: [],
     items: [
       { id: 'n1', title: 'Ontario sets 2027 target for grid-scale storage procurement', source: 'The Globe', at: Date.now() - 42 * 60000, url: '#' },
       { id: 'n2', title: 'Three.js r175 ships WebGPU renderer as default path', source: 'three.js', at: Date.now() - 2 * hourMs, url: '#' },
@@ -56,9 +59,6 @@ export function installMock(): () => void {
     if (tick % 3 === 0) {
       const kw = 1.4 + Math.abs(Math.sin(tick / 9)) * 1.1
       st.patch('energy', { kw, todayKwh: st.energy.todayKwh + kw / 1200 })
-    }
-    if (tick % 5 === 0) {
-      st.patch('vehicle', { soc: Math.min(0.8, st.vehicle.soc + 0.001), charging: true })
     }
   }, 1000)
   return () => window.clearInterval(timer)

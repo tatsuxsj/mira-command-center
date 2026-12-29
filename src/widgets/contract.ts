@@ -59,6 +59,12 @@ export interface WidgetDefinition<Stat = unknown> {
     Visual: ComponentType<{ stat: Stat; active: boolean }>
   }
   Panel: LazyExoticComponent<ComponentType<PanelProps>>
+  /**
+   * 'glass' (default): the shell wraps the panel in one glass surface with brackets.
+   * 'scene': the panel is transparent and composes its own glass pieces around a slot where the
+   * world canvas shows through (Home).
+   */
+  layout?: 'glass' | 'scene'
   scenes: readonly SceneType[]
   actions: Record<string, ActionDef>
   intents?: readonly RegExp[]
