@@ -53,7 +53,7 @@ function occupancy(h: number): Set<string> {
 }
 
 /** Rooms with no daylight: lights follow occupancy at any hour. */
-const WINDOWLESS = new Set(['half-bath', 'laundry', 'pantry', 'shared-bathroom', 'downstairs-stairwell', 'downstairs-hallway', 'downstairs-bathroom'])
+const WINDOWLESS = new Set(['half-bath', 'laundry', 'linen-storage', 'shared-bathroom', 'downstairs-stairwell', 'downstairs-hallway', 'downstairs-bathroom'])
 /** Lights that stay on from dusk until bedtime regardless of occupancy. */
 const DUSK_TO_BED = new Set(['hall-light', 'drive-light', 'yard-light', 'living-lamp', 'stair-light'])
 
@@ -68,6 +68,8 @@ function outdoorAt(h: number): number {
 }
 
 const ROOM_OFFSET: Record<string, number> = {
+  'master-closet': -0.4,
+  'downstairs-stairwell': -0.3,
   'main-kitchen': 0.9,
   'master-bedroom': -0.8,
   'master-bathroom': 0.4,
@@ -77,7 +79,7 @@ const ROOM_OFFSET: Record<string, number> = {
   'office-sj': 0.2,
   'entrance-hallway': -0.5,
   laundry: -0.3,
-  pantry: -0.6,
+  'linen-storage': -0.6,
 }
 
 interface Override {
@@ -91,7 +93,7 @@ export class MockHomeAdapter implements HomeAdapter {
   private overrides = new Map<string, Override>()
   private subs = new Set<(s: HouseSnapshot) => void>()
   private timer = 0
-  private garageOpenedAt: number | null = Date.now() - 12 * 60000
+  private doorOpenedAt: number | null = Date.now() - 12 * 60000
 
   snapshot(): HouseSnapshot {
     return this.at(hourNow(), true)
@@ -104,9 +106,9 @@ export class MockHomeAdapter implements HomeAdapter {
     const out = outdoorAt(hour)
     const roomsLive = this.rooms.map((r) => this.roomAt(r, hour, occ, dark, sp, out, live))
     const alerts: HomeAlert[] = []
-    if (live && this.garageOpenedAt !== null) {
-      const min = Math.round((Date.now() - this.garageOpenedAt) / 60000)
-      alerts.push({ id: 'garage-open', text: `Garage door open ${min} min`, room: 'garage', since: this.garageOpenedAt })
+    if (live && this.doorOpenedAt !== null) {
+      const min = Math.round((Date.now() - this.doorOpenedAt) / 60000)
+      alerts.push({ id: 'back-door-open', text: `Back door open ${min} min`, room: 'entertainment-room', since: this.doorOpenedAt })
     }
     return { hour, rooms: roomsLive, alerts, outdoorC: Math.round(out * 10) / 10 }
   }
@@ -129,9 +131,6 @@ export class MockHomeAdapter implements HomeAdapter {
     let setpoint: number | null = sp
     if (r.floor === 'exterior') {
       temp = out
-      setpoint = null
-    } else if (r.id === 'garage') {
-      temp = out * 0.55 + 6 + 0.3 * noise(r.id, h)
       setpoint = null
     } else {
       const lagSp = setpointAt(h - 1.2)
@@ -225,7 +224,7 @@ export class MockHomeAdapter implements HomeAdapter {
         this.overrides.set(`blind:${service.room}`, { until: until + 4, value: service.position })
         break
       case 'cover':
-        if (service.device === 'garage-door') this.garageOpenedAt = service.open ? Date.now() : null
+        if (service.device === 'back-door') this.doorOpenedAt = service.open ? Date.now() : null
         break
     }
     await new Promise((r) => setTimeout(r, 120)) // a device round-trip

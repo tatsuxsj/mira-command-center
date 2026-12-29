@@ -8,7 +8,7 @@ import { Mira3D } from './Mira3D'
 import { Tween } from './tween'
 import { hideAllAnchors } from './anchors'
 
-const HouseSchematic = lazy(() => import('./HouseSchematic').then((m) => ({ default: m.HouseSchematic })))
+const Dollhouse = lazy(() => import('./Dollhouse').then((m) => ({ default: m.Dollhouse })))
 const HouseSplat = lazy(() => import('./HouseSplat').then((m) => ({ default: m.HouseSplat })))
 
 /**
@@ -47,7 +47,7 @@ export function SceneCanvas({ collapseRef }: { collapseRef: React.MutableRefObje
         <IdleScene alphaRef={idleAlpha} />
         {everHouse.current && (
           <Suspense fallback={null}>
-            <HouseSchematic alphaRef={houseAlpha} />
+            <Dollhouse alphaRef={houseAlpha} />
           </Suspense>
         )}
         <Mira3D collapseRef={collapseRef} />

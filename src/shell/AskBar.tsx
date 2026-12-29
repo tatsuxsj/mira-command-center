@@ -3,7 +3,7 @@ import { useStore } from '@/store'
 import { routeAsk } from '@/assistant/router'
 import { stt } from '@/assistant/tts'
 
-const CHIPS = ['Is the garage closed?', "What's on today?", 'Energy use so far', 'How charged is the car?', 'Play something']
+const CHIPS = ['Back door closed?', "What's on today?", 'Energy so far', 'Car charge?', 'Play something']
 
 export function AskBar() {
   const [q, setQ] = useState('')

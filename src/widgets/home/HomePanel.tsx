@@ -97,7 +97,7 @@ export default function HomePanel({ focus, ctx }: PanelProps) {
             <i className="k teal" /> {levels.main.label}
           </span>
           <span>
-            <i className="k teal lower" /> {levels.lower.label}, beside
+            <i className="k teal lower" /> {levels.lower.label}, below · pick a lower room to lift the floor
           </span>
         </div>
         )}
@@ -220,14 +220,14 @@ function RoomDetail({ room, replay, ctx, onBack }: { room: RoomLive; replay: boo
           }
         />
       )}
-      {room.id === 'garage' && (
+      {room.id === 'entertainment-room' && useStore.getState().home.alerts.some((a) => a.room === 'entertainment-room') && (
         <Row
-          left="Door"
-          sub={useStore.getState().home.alerts.some((a) => a.room === 'garage') ? 'open' : 'closed'}
+          left="Back door"
+          sub="open"
           tone="amber"
           right={
-            <button className="btn" disabled={busy} onClick={() => act(() => homeAdapter.call({ type: 'cover', device: 'garage-door', open: false }), 'Closing the garage door.')}>
-              Close
+            <button className="btn" disabled={busy} onClick={() => act(() => homeAdapter.call({ type: 'cover', device: 'back-door', open: false }), 'Back door marked closed.')}>
+              Mark closed
             </button>
           }
         />

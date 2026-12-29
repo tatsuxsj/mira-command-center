@@ -37,8 +37,8 @@ helm/
     store/                 index.ts (zustand root, slices, actions) · mock.ts (milestone 3 data)
     shell/                 Frame · HudBar · MiraMark · AnswerStrip · AskBar · Lanes · Pods · Tiles ·
                            Tether · PanelHost · Greeting · PanelChrome · shell.css
-    scene/                 SceneCanvas (one Canvas, dim plane) · IdleScene · Mira3D · HouseSchematic · HouseSplat ·
-                           anchors (canvas→DOM bridge) · shaders · tween · coords
+    scene/                 SceneCanvas (one Canvas, dim plane) · IdleScene · Mira3D · Dollhouse (+ furniture.ts) ·
+                           HouseSplat · mainPass · anchors (canvas→DOM bridge) · shaders · textures · tween · coords
     assistant/             router.ts (intents, server-first ask, local fallback) · client.ts (SSE) · dispatch.ts (tool calls) ·
                            snapshot.ts (state the model sees) · context.ts (WidgetContext, speak) · tts.ts
     adapters/news/         startNews: /api/news every ten minutes, mock fallback when the server is down
@@ -163,7 +163,9 @@ Audition of warmer streaming voices is a later task, see DECISIONS.md D-011.
 
 ## Home Manager data
 
-`data/rooms.json` is the one description of the house. The schematic is generated from it,
+`data/rooms.json` is the one description of the house: 22 areas for 643 Gillette Ave SW
+drawn from the listing, the walk-through clips and the exterior photos (D-044), plus a `lot`
+block the dollhouse uses for the yard, fence, driveway and street. The schematic is generated from it,
 the splat alignment references its room ids, hotspots reference its device ids, and the
 assistant's system prompt lists its rooms.
 

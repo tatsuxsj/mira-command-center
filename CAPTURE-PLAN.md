@@ -143,6 +143,13 @@ Each step lists the tool, the command or setting, and whether it runs here or on
 9. **Entity mapping** (here, then **you** for ids). Each anchor gets a Home Assistant entity id; the mock adapter ships with placeholder ids.
 10. **Exterior tiles** (evaluate in milestone 5). Google Photorealistic 3D Tiles through `3d-tiles-renderer` with a Map Tiles API key, clipped out inside the house footprint so our splat wins; attribution overlay required.
 
+## 7a. Floor assignment, resolved
+
+The listing for 643 Gillette Ave SW (FMLS 7870159) settles the open question: one storey
+with a finished daylight walkout basement. Master suite, both offices, the shared bath, the
+half bath and the laundry are on the main floor; the entertainment room, kitchenette, lower
+bedroom and lower bath are below the rear of the house. rooms.json follows this (D-044).
+
 ## 7. Open questions for you
 
 - Floor assignment: I read the master suite, both offices, half-bath and laundry as main floor from the 84 s walking clip; the sloped ceilings in the master and office-james could instead mean an upper floor. Confirm.

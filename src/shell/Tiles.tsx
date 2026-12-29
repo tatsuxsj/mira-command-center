@@ -60,7 +60,7 @@ function WeatherTile() {
 function HouseTile() {
   const rooms = useStore((s) => s.home.rooms)
   const lit = rooms.filter((r) => r.lightsOn).length
-  const main = rooms.filter((r) => r.floor === 'main' && r.id !== 'garage').slice(0, 9)
+  const main = rooms.filter((r) => r.floor === 'main').slice(0, 9)
   return (
     <>
       <div className="tile-head">

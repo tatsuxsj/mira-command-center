@@ -13,4 +13,4 @@ function pick(): HomeAdapter {
 
 export const homeAdapter: HomeAdapter = pick()
 export * from './types'
-export { rooms, roomById, roomCenter, roomBounds, houseBounds, levels, interiorRooms, deviceById } from './rooms'
+export { rooms, roomById, roomCenter, roomBounds, houseBounds, levels, interiorRooms, deviceById, lot } from './rooms'

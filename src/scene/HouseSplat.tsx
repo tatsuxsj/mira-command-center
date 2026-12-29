@@ -11,6 +11,7 @@ import { cubicBezier, lerp } from '@/lib/bezier'
 import { anchorSlot, bumpAnchors, setAnchor } from './anchors'
 import { Tween } from './tween'
 import { lightDot } from './textures'
+import { renderMainOnce } from './mainPass'
 import { GOLD, TEAL } from './shaders'
 
 const easeLayout = cubicBezier(ease.layout)
@@ -356,8 +357,8 @@ export function HouseSplat({ alphaRef }: { alphaRef: React.MutableRefObject<numb
     const active = alpha > 0.002 && s.splat.status !== 'missing'
 
     // the splat pass takes over rendering for the whole canvas (R3F disables its own when a
-    // positive-priority subscriber exists), so draw the main scene first
-    gl.render(scene, camera)
+    // positive-priority subscriber exists), so draw the main scene first, once per frame
+    renderMainOnce(gl, scene, camera, _.clock.elapsedTime)
     if (!active) {
       for (const h of hotspots) setAnchor(h.slot, 0, 0, -1)
       return
@@ -429,6 +430,7 @@ export function HouseSplat({ alphaRef }: { alphaRef: React.MutableRefObject<numb
     gl.setScissorTest(true)
     gl.setScissor(rect.x * dpr, (h - rect.y - rect.h) * dpr, rect.w * dpr, rect.h * dpr)
     gl.setViewport(rect.x * dpr, (h - rect.y - rect.h) * dpr, rect.w * dpr, rect.h * dpr)
+    gl.clearDepth()
     gl.render(sub, cam)
     gl.setScissorTest(false)
     gl.setViewport(0, 0, size.width * dpr, size.height * dpr)

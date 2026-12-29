@@ -254,3 +254,102 @@ capped growth to 12 000 (1.2 M, still streaks: half the gaussians are needles), 
 side wall was walked once at arm's length with thin motion-blurred frames; the backyard,
 walked twice on different lines, trains clean at 12 000 steps. Capture geometry decides
 splat quality more than training length, which is written into the reshoot plan.
+
+## D-043 · The Schematic is a lit 3D dollhouse, not a wireframe isometric
+2026-12-29. James's reference turned out to be DesignCode's "3D Smart Home" video: a
+designed, lit cutaway model of a house with furniture, warm lamps, a car in the garage and a
+lot around it, not a photo scan. `scene/Dollhouse.tsx` replaces the SVG-style iso schematic:
+rooms from rooms.json get a floor slab, 1.25 m cutaway walls with doorways cut on shared
+edges, exterior walls in siding white with dark trim, furniture presets per room kind
+(`scene/furniture.ts`), one warm point light per room driven by the adapter, lamp dots at
+light anchors, and a lot with grass, deck, fence and trees. Rendered in its own perspective
+pass (same mechanism as the splat) with ACES tone mapping and soft shadows; the sun follows
+the hour of day and replay. Drag orbits, click picks a room, the rest shades down. 61 fps in
+the headless run. Photoreal stays as the secondary mode for the trained splats; the two
+share the pass mechanics and the anchor bridge.
+
+## D-044 · The room graph follows the listing and the walk-through, not a guess
+2026-12-29. rooms.json was redrawn for 643 Gillette Ave SW from the FMLS listing (bungalow,
+one storey, 2,038 sq ft main + 780 sq ft finished daylight walkout basement, 10 ft ceilings,
+entrance foyer and hall, double-sided fireplace living/dining, open dining to kitchen with a
+walk-in pantry, laundry in the hall, master on main with vaulted ceiling and walk-in closet,
+2 full + 1 half bath on the main, 3 bedrooms main + 1 below), the order of rooms in the
+walking clips (office → hall → half bath → laundry → kitchen; stairs → entertainment room →
+lower hall → kitchenette), and the exterior photos (porch across the front, wheel-strip
+driveway on the right, rear two-storey block over the basement with the deck on its left,
+retaining wall at the street, privacy fence). Areas come to 1,991 and 678 sq ft. Dimensions
+remain estimates until measured; the lot is 0.148 acres at roughly 15 × 39 m. The garage
+in the first graph did not exist (parking is a driveway) and its alert became a back-door
+alert.
+
+## D-045 · Detail pass from the photographs
+2026-12-29. Second pass on rooms.json and furniture.ts against the full-size photos: the
+living room is the street-facing gable flush with the porch line and the porch is recessed
+beside it with the door at its left end, three black posts with brackets, railing with a gap
+for the steps, the swing at the right end; the hall is L-shaped with a cross-hall at its end
+(barn-door laundry, half bath, thermostat) and three arches (living, dining, full-width into
+the kitchen); the kitchen is 5.8 m wide with the gas range in a tiled niche on the left wall
+flanked by sconces, the farmhouse sink under the rear window, the black fridge under walnut
+uppers in the rear-right corner, the green island with two stools and two black pendants;
+downstairs the stair lands in a 6 × 4 m entertainment room with the tan sofa under the art,
+a hall with doors leads to the kitchenette whose white L-run holds the washer under the
+counter and the walk-out door. Main floor now 2,153 sq ft against the listing's 2,038;
+the difference is the porch-line gable, which the listing may count differently.
+
+## D-046 · Walls at 2.4 m, open top, no roof
+2026-12-29. The 1.25 m cutaway hid everything hung on a wall. Walls now rise to 2.4 m (the
+master's vaulted room 2.7) with no ceiling or roof, so sconces, mirrors, art, the hall beams
+and the barn door show, and the camera sits higher (elevation 0.78 rad) to see over them.
+Wall-hung pieces are data in furniture.ts: `art(room, wall, along, w, h, z)` and `sconce()`
+helpers place framed pieces and black fixtures on any wall.
+
+## D-047 · Walls are built from per-edge openings: open spans, arches, doors, niches
+2026-12-29. Each footprint edge is now a sequence of openings derived from the room graph:
+`OPEN_PAIRS` (living/dining, dining/kitchen) draw no wall at all, `ARCH_PAIRS` (hall to
+living, dining and kitchen) cut a 2.0 m arch to a 2.3 m crown with a real header above it,
+every other adjacency cuts a 0.95 m door with a lintel, `*-door` sensors cut exterior doors,
+and `NICHES` recess an arch into a wall (the kitchen's range alcove, 0.35 m deep with a tiled
+back). Walls are 2.7 m so the headers exist. A focused room is viewed from lower down
+(0.5 rad) and from its front-left so wall faces, arches and art read; the overview stays high.
+
+## D-048 · Faithful finishes pass: plan fixes, cutaway focus, materials per room from the photos
+2026-12-29. The user's three named fixes and a room-by-room materials pass from the 11 Dec photos.
+Plan: the kitchen is now 4.0 m wide (it overlapped the hall's rear leg before) with the sink run
+under a window on the exterior left wall, the arched range nook on the right wall, the fridge in
+the rear-right corner and the green island between; the pantry sits off the hall's end (the dark
+door at the end of the hall in the photos); the half bath and laundry line the hall's right side,
+with the master bath behind them entered from the bedroom by a barn door. The double-sided
+fireplace is a freestanding grey plaster chimney (base, shoulder, stack, cast-iron insert and slate
+hearth each face) standing 0.3 m inside the living room on the dining boundary. `OPENING_AT`
+places the hall-to-living arch 1.5 m from the front wall instead of centred. `openingsOn` measures
+along the edge's own direction (reversed edges mirrored their openings before, so paired walls
+disagreed and blocked each other's doorways). Exterior walls carry `WINDOWS` (sill and head cut
+through the slab); doorways carry a dark-grey leaf swung 70° open, the front door an oak leaf
+with its glass lite, barn doors a slab on a track. The stairwell is a 1.6 m well with treads,
+risers, oak rail and lantern, punched through the lawn and ground. Finishes are named in
+`PALETTE` (walnut shaker, white quartz, picket tile, butcher block, island green, boucle cream,
+charcoal sofa, brass in the navy half bath, marble in the shared bath, black-and-white checker in
+the master bath, hex mosaic in the kitchenette) and each room's preset follows its photo sheet.
+Focused rooms cut away: every wall facing the camera drops to a 10% stub (`CUT_SCALE`) with its
+wall-hung pieces hidden, the camera sits closer (span·1.15 + 2) and `FOCUS_YAW` picks the side
+per room so the defining wall is the far one. Daylight is brighter (sun higher, hemisphere 1.0,
+ambient 0.3) so interiors read without the lamps.
+
+## D-049 · Strict photo audit; the house is one two-storey structure on a sloping lot
+2026-12-29. Every photo and clip was audited room by room (docs/HOUSE-AUDIT.md) and the dollhouse
+rebuilt from it. The plan changed materially: the kitchen's sink window faces the back yard and
+shares the rear wall with the stair door and the arched range nook; the fridge turns the corner
+onto the hall wall beside the kitchen arch, with the counter run south of it; the hall's east side
+reads Office SJ, shared bath, Office James, half bath, laundry barn door, then ends at the master
+bedroom door; the master suite spans the rear with a sitting alcove, the bath and closet west of
+it; the living room's console wall runs from the west wall to the chimney with the passage to the
+dining room east of it; the pantry does not exist. The lower level is no longer a plate beside the
+house: it sits at z = -2.9 under the rear half, white inside and clad in black block outside, with
+the entertainment room, lower hall, bedroom, bath and kitchenette, the rear door and the stair
+landing. The stair is a two-storey well with its treads from the kitchen door down to the slab.
+The lot is a height field (`grade(y)`): raised lawn behind the street wall, falling three metres to
+the walkout yard, with the driveway, gravel and stepping stones, patio chairs, fire bowl, rear
+stair and fence following it; the front half stands on a dark skirt. Focusing a basement room
+lifts the main storey (`LIFT`) clear of it, drops its shadows and shows the basement labels; the
+back-door alert moved with the door to the entertainment room. Every preset in `furniture.ts` was
+rewritten wall by wall from the audit.

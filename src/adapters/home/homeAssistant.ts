@@ -144,10 +144,10 @@ export class HomeAssistantAdapter implements HomeAdapter {
 
   snapshot(): HouseSnapshot {
     const alerts: HomeAlert[] = []
-    const garage = this.states.get('cover.garage_door')
-    if (garage?.state === 'open') {
-      const since = Date.parse(garage.last_changed)
-      alerts.push({ id: 'garage-open', text: `Garage door open ${Math.round((Date.now() - since) / 60000)} min`, room: 'garage', since })
+    const back = this.states.get('binary_sensor.back_door')
+    if (back?.state === 'on') {
+      const since = Date.parse(back.last_changed)
+      alerts.push({ id: 'back-door-open', text: `Back door open ${Math.round((Date.now() - since) / 60000)} min`, room: 'entertainment-room', since })
     }
     const d = new Date()
     return {

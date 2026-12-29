@@ -17,7 +17,7 @@ export function localAnswer(id: WidgetId, q: string, s: HelmState): string {
   switch (id) {
     case 'home': {
       const lit = s.home.rooms.filter((r) => r.lightsOn)
-      if (/garage|door/i.test(q)) return s.home.alerts.length ? `The garage door has been open for a while. I've brought up the garage.` : 'The garage is closed.'
+      if (/door/i.test(q)) return s.home.alerts.length ? `The back door has been open for a while. I've brought up the entertainment room, where the back door is.` : 'All doors are closed.'
       if (/temp|warm|cold|thermostat/i.test(q)) {
         const k = s.home.rooms.find((r) => r.id === 'main-kitchen')
         return `The kitchen is ${k?.temp.toFixed(1)} degrees. Average inside is ${(s.home.rooms.reduce((a, r) => a + r.temp, 0) / s.home.rooms.length).toFixed(1)}.`
@@ -71,7 +71,7 @@ export async function routeAsk(raw: string): Promise<void> {
 
   // 1. intent routing opens the widget immediately, whichever brain answers
   const match = widgets.find((w) => w.intents?.some((re) => re.test(q))) ?? widgets.find((w) => w.id === 'mira')!
-  const focus = match.id === 'home' && /garage|door/i.test(q) ? 'garage' : undefined
+  const focus = match.id === 'home' && /door/i.test(q) ? 'entertainment-room' : undefined
   st.openWidget(match.id, focus)
   if (focus) st.focusScene(focus)
 

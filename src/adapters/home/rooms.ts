@@ -7,7 +7,8 @@ export const levels = file.levels
 export const rooms: Room[] = file.rooms
 export const roomById: Record<string, Room> = Object.fromEntries(rooms.map((r) => [r.id, r]))
 
-export const interiorRooms = rooms.filter((r) => r.floor !== 'exterior' && r.id !== 'garage')
+export const interiorRooms = rooms.filter((r) => r.floor !== 'exterior')
+export const lot = (file as unknown as { lot: { minX: number; maxX: number; minY: number; maxY: number; retainingWallY: number; fenceFromY: number } }).lot
 
 /** Axis-aligned plan bounds of a room in house metres. */
 export function roomBounds(r: Room): { minX: number; minY: number; maxX: number; maxY: number } {

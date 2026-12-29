@@ -38,7 +38,7 @@ export default defineWidget<Stat>({
   pod: {
     selectStat: (s) => {
       const rooms = s.home.rooms
-      const inside = rooms.filter((r) => r.floor !== 'exterior' && r.id !== 'garage')
+      const inside = rooms.filter((r) => r.floor !== 'exterior')
       const temp = inside.length ? inside.reduce((a, r) => a + r.temp, 0) / inside.length : 0
       return { lit: rooms.filter((r) => r.lightsOn).length, total: rooms.length, temp, alert: s.home.alerts.length > 0 }
     },
@@ -81,13 +81,13 @@ export default defineWidget<Stat>({
         return { ok: true, summary: `${roomById[room]!.name} blinds ${position > 0.5 ? 'open' : 'closed'}` }
       },
     },
-    close_garage: {
-      description: 'Close the garage door',
+    clear_door_alert: {
+      description: 'Mark the back door closed and clear its alert',
       args: z.object({}),
       mutates: true,
       run: async () => {
-        await homeAdapter.call({ type: 'cover', device: 'garage-door', open: false })
-        return { ok: true, summary: 'Garage door closing' }
+        await homeAdapter.call({ type: 'cover', device: 'back-door', open: false })
+        return { ok: true, summary: 'Back door marked closed' }
       },
     },
     show_room: {
@@ -108,5 +108,5 @@ export default defineWidget<Stat>({
       },
     },
   },
-  intents: [/\b(light|lamp|temp|thermostat|blind|room|garage|kitchen|bedroom|office|house|home|door|laundry|bath)\b/i],
+  intents: [/\b(light|lamp|temp|thermostat|blind|room|porch|kitchen|bedroom|office|house|home|door|laundry|bath|basement|deck)\b/i],
 })

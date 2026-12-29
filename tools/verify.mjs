@@ -168,8 +168,8 @@ await page.locator('.mark').click()
 await sleep(1500)
 await page.locator('.pill.amber').click()
 await sleep(1700)
-console.log('garage focused:', await page.locator('.room-label.sel').innerText().catch(() => 'none'))
-await shot('m4-garage-alert')
+console.log('alert focused:', await page.locator('.room-label.sel').innerText().catch(() => 'none'))
+await shot('m4-alert-focus')
 
 if (perf) {
   await page.locator('.mark').click()
